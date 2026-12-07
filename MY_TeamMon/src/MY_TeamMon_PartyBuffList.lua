@@ -56,8 +56,14 @@ local TEMP_TARGET_TYPE, TEMP_TARGET_ID
 local CACHE_LIST = setmetatable({}, { __mode = 'v' })
 local PBL_INI_FILE = X.PACKET_INFO.ROOT ..  'MY_TeamMon/ui/MY_TeamMon_PartyBuffList.ini'
 
+local function SetPanelVisible(bVisible)
+	local me = X.GetClientPlayer()
+	D.frame:SetVisible(bVisible and not (me and IsVKGDGameMap and IsVKGDGameMap(me.GetMapID())))
+end
+
 function D.OnFrameCreate()
 	this:RegisterEvent('UI_SCALED')
+	this:RegisterEvent('LOADING_ENDING')
 	this:RegisterEvent('ON_ENTER_CUSTOM_UI_MODE')
 	this:RegisterEvent('ON_LEAVE_CUSTOM_UI_MODE')
 	this:RegisterEvent('TARGET_CHANGE')
@@ -74,6 +80,8 @@ end
 function D.OnEvent(event)
 	if event == 'UI_SCALED' then
 		D.UpdateAnchor(this)
+	elseif event == 'LOADING_ENDING' then
+		SetPanelVisible(D.handle:GetItemCount() > 0)
 	elseif event == 'TARGET_CHANGE' then
 		D.SwitchSelect()
 	elseif event == 'MY_TEAM_MON__PARTY_BUFF_LIST' then
@@ -81,7 +89,7 @@ function D.OnEvent(event)
 	elseif event == 'ON_ENTER_CUSTOM_UI_MODE' or event == 'ON_LEAVE_CUSTOM_UI_MODE' then
 		UpdateCustomModeWindow(this, _L['MY_TeamMon_PartyBuffList'])
 		if event == 'ON_ENTER_CUSTOM_UI_MODE' then
-			D.frame:Show()
+			SetPanelVisible(true)
 		else
 			D.SwitchPanel(D.handle:GetItemCount())
 			D.frame:EnableDrag(true) -- 还是支持拖动的
@@ -215,11 +223,7 @@ function D.SwitchPanel(nCount)
 	D.frame:SetH(h * nCount + 30)
 	D.bg:SetH(h * nCount + 30)
 	D.handle:SetH(h * nCount)
-	if nCount == 0 then
-		D.frame:Hide()
-	else
-		D.frame:Show()
-	end
+	SetPanelVisible(nCount > 0)
 end
 
 function D.ClosePanel()
