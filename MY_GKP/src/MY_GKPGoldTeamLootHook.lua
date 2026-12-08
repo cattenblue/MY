@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- This file is part of the JX3 Mingyi Plugin.
 -- @link     : https://jx3.zhaiyiming.com/
--- @desc     : 金团记录 系统拍团拾取界面HOOK
+-- @desc     : 系统拍团拾取界面HOOK（右键Roll菜单）
 -- @author   : 茗伊 @双梦镇 @追风蹑影
 -- @modifier : Emil Zhai (root@zhaiyiming.com)
 -- @copyright: Emil Zhai <root@zhaiyiming.com>
@@ -35,7 +35,7 @@ function D.OnGoldTeamLootListItemRButtonClick()
 	if not data then
 		return
 	end
-	X.UI.PopupMenu(MY_GKPLoot.GetItemBiddingMenu(tData.dwDoodadID, data))
+	X.UI.PopupMenu(MY_GKPLoot.GetItemMenu(data))
 end
 
 function D.HookGoldTeamLootList()
