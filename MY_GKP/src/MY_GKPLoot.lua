@@ -36,6 +36,7 @@ local GKP_LOOT_ZIBABA_ICON = 2588 -- 小铁图标
 local GKP_LOOT_ZIBABA_QUALITY = X.CONSTANT.ITEM_QUALITY.PURPLE -- 小铁品级
 
 local GKP_LOOT_RECENT = {} -- 记录上次物品或物品组分配给了谁
+local GKP_LOOT_DUNGEON_COPY -- 上次进入的副本（地图ID_副本索引），用于判断是否进入新副本
 local GKP_ITEM_QUALITIES = {
 	{ nQuality = X.CONSTANT.ITEM_QUALITY.GRAY   , szTitle = g_tStrings.STR_GRAY                },
 	{ nQuality = X.CONSTANT.ITEM_QUALITY.WHITE  , szTitle = g_tStrings.STR_WHITE               },
@@ -2418,6 +2419,29 @@ X.RegisterEvent('MY_RESTRICTION', 'MY_GKPLoot', function()
 	D.UpdateShielded()
 end)
 
+-- 清空散件老板与最近分配对象
+function D.ResetDistributeMemory()
+	MY_GKP_LOOT_BOSS = nil
+	GKP_LOOT_RECENT = {}
+end
+
+-- 进入新的副本（地图或副本索引变化）时清空分配记忆，出本再回同一副本不清空
+function D.CheckDungeonCopyChange()
+	if not X.IsInDungeonMap() then
+		return
+	end
+	local me = X.GetClientPlayer()
+	local scene = me and me.GetScene()
+	if not scene then
+		return
+	end
+	local szCopy = me.GetMapID() .. '_' .. tostring(scene.nCopyIndex)
+	if GKP_LOOT_DUNGEON_COPY ~= szCopy then
+		GKP_LOOT_DUNGEON_COPY = szCopy
+		D.ResetDistributeMemory()
+	end
+end
+
 X.RegisterEvent('LOADING_END', 'MY_GKPLoot', function()
 	D.UpdateShielded()
 	D.CloseFrame()
@@ -2425,6 +2449,7 @@ X.RegisterEvent('LOADING_END', 'MY_GKPLoot', function()
 	D.tDoodadInfo = {}
 	D.tDoodadClosed = {}
 	ITEM_CONFIG.bHideFiltered = false
+	D.CheckDungeonCopyChange()
 	D.InsertSceneLoot()
 end)
 
@@ -2511,8 +2536,7 @@ end)
 
 X.RegisterEvent('MY_GKP_LOOT_BOSS', function()
 	if not arg0 then
-		MY_GKP_LOOT_BOSS = nil
-		GKP_LOOT_RECENT = {}
+		D.ResetDistributeMemory()
 	else
 		local team = GetClientTeam()
 		if team then
