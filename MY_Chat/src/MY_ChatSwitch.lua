@@ -489,6 +489,11 @@ function D.ApplyBattlefieldChannelSwitch()
 	end
 end
 
+local function UpdatePanelVisibility(frame)
+	local me = X.GetClientPlayer()
+	frame:SetVisible(not (me and IsVKGDGameMap and IsVKGDGameMap(me.GetMapID())))
+end
+
 function D.OnFrameCreate()
 	this.tRadios = {}
 	this:RegisterEvent('UI_SCALED')
@@ -600,6 +605,7 @@ function D.OnEvent(event)
 	elseif event == 'UI_SCALED' then
 		D.UpdateAnchor(this)
 	elseif event == 'LOADING_ENDING' then
+		UpdatePanelVisibility(this)
 		for nChannel, hRadio in pairs(this.tRadios) do
 			UpdateChannelDailyLimit(hRadio)
 		end
@@ -680,7 +686,10 @@ function D.ReInitUI()
 	if not O.bDisplayPanel then
 		return
 	end
-	X.UI.OpenFrame(INI_PATH, 'MY_ChatSwitch')
+	local frame = X.UI.OpenFrame(INI_PATH, 'MY_ChatSwitch')
+	if frame then
+		UpdatePanelVisibility(frame)
+	end
 end
 
 function D.OnPanelActivePartial(ui, nPaddingX, nPaddingY, nW, nH, nX, nY, nLH)
