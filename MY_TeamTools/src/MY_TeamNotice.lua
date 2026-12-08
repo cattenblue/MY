@@ -108,7 +108,7 @@ function D.CreateFrame(szInitYY, szInitNote)
 			ui:Fetch('YY'):Width(ui:Width() - 160)
 			local uiBtn = ui:Fetch('Btn_YY')
 			uiBtn:Left(nW - uiBtn:Width() - 10)
-			local uiBtns = ui:Fetch('WndBtn_RaidTools'):Add(ui:Fetch('WndBtn_GKP')):Add(ui:Fetch('WndBtn_TeamMon'))
+			local uiBtns = ui:Fetch('WndBtn_RaidTools'):Add(ui:Fetch('WndBtn_TeamMon'))
 			uiBtns:Top(nH - uiBtns:Height() - 10)
 			local uiMessage = ui:Fetch('Message')
 			uiMessage:Size(nW - 20, uiBtns:Top() - uiMessage:Top() - 10)
@@ -241,19 +241,6 @@ function D.CreateFrame(szInitYY, szInitNote)
 			text = _L['MY_TeamTools'],
 			buttonStyle = 'FLAT',
 			onClick = MY_TeamTools.Toggle,
-		}):AutoWidth():Width() + 5
-		x = x + ui:Append('WndButton', {
-			name = 'WndBtn_GKP',
-			x = x, y = y, w = 96,
-			text = _L['GKP Golden Team Record'],
-			buttonStyle = 'FLAT',
-			onClick = function()
-				if MY_GKP then
-					MY_GKP_MI.TogglePanel()
-				else
-					X.Alert(_L['You haven\'t had MY_GKP installed and loaded yet.'])
-				end
-			end,
 		}):AutoWidth():Width() + 5
 		if MY_TeamMon_Subscribe then
 			x = x + ui:Append('WndButton', {
