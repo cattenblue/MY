@@ -402,6 +402,30 @@ function D.MigrateDB()
 	end)
 end
 
+local function ShouldMaskGoldTeamMessage(szChannel, dwTalkerID, szTalker, dwGlobalID)
+	if szChannel ~= 'MSG_TEAM' and szChannel ~= 'MSG_ROOM' then
+		return false
+	end
+	local me = X.GetClientPlayer()
+	if not me then
+		return false
+	end
+	local team = GetClientTeam()
+	local bBidding = team and PARTY_LOOT_MODE.BIDDING and team.nLootMode == PARTY_LOOT_MODE.BIDDING
+	local room = X.IsClientPlayerCrossServer() and RoomBase_GetRoomInfo and RoomBase_GetRoomInfo()
+	local bRoomDungeon = room and room.nTargetMapID == me.GetMapID()
+	if szChannel ~= (bRoomDungeon and 'MSG_ROOM' or 'MSG_TEAM')
+	or not (bBidding or (bRoomDungeon and room.bBiddingMode)) then
+		return false
+	end
+	if X.IsGlobalID(dwGlobalID) then
+		return dwGlobalID ~= X.GetClientPlayerGlobalID()
+	elseif dwTalkerID and dwTalkerID ~= 0 then
+		return dwTalkerID ~= me.dwID
+	end
+	return not szTalker or szTalker == '' or szTalker ~= me.szName
+end
+
 local REGISTER_MONITOR_MSG_TYPE = {}
 function D.RegisterMsgMonitor()
 	for szMsgType, _ in pairs(REGISTER_MONITOR_MSG_TYPE) do
@@ -417,7 +441,7 @@ function D.RegisterMsgMonitor()
 		end
 	end
 	for szMsgType, _ in pairs(tMsgType) do
-		X.RegisterMsgMonitor(szMsgType, 'MY_ChatLog', function(szMsgType, szMsg, nFont, bRich, r, g, b, dwTalkerID, szTalker)
+		X.RegisterMsgMonitor(szMsgType, 'MY_ChatLog', function(szMsgType, szMsg, nFont, bRich, r, g, b, dwTalkerID, szTalker, dwGlobalID, tParam)
 			local szText = szMsg
 			if bRich then
 				szText = GetPureText(szMsg)
@@ -446,16 +470,28 @@ function D.RegisterMsgMonitor()
 					end
 				end
 			end
-			if MY_Chat and MY_Chat.UnwrapRawMessage then
+			local szSource = szMsgType
+			if tParam and (szMsgType == 'MSG_WHISPER' or szMsgType == 'MSG_MY_MONITOR') then
+				szSource = tParam.szMYOriginMsg or tParam.szOriginMsg or szMsgType
+			end
+			local szHash
+			if ShouldMaskGoldTeamMessage(szSource, dwTalkerID, szTalker, dwGlobalID) then
+				local szHead = szSource == 'MSG_ROOM' and g_tStrings.STR_TALK_HEAD_ROOM or g_tStrings.STR_TALK_HEAD_TEAM
+				szTalker = szTalker or ''
+				szText = szHead .. '[' .. szTalker .. ']' .. g_tStrings.STR_TALK_HEAD_SAY1 .. '*\n'
+				szMsg = GetFormatText(szText, nFont, r, g, b)
+				-- The DB key is (time, hash); keep identical masks within a second distinct.
+				szHash = GetStringCRC(X.GetUUID())
+			elseif MY_Chat and MY_Chat.UnwrapRawMessage then
 				szMsg = MY_Chat.UnwrapRawMessage(szMsg)
 			end
 			if MAIN_DS then
-				MAIN_DS:InsertMsg(szMsgType, szText, szMsg, szTalker, GetCurrentTime())
+				MAIN_DS:InsertMsg(szMsgType, szText, szMsg, szTalker, GetCurrentTime(), szHash)
 				if D.bReady and O.bRealtimeCommit and not X.IsRestricted('MY_ChatLog.RealtimeCommit') then
 					D.FlushDB()
 				end
 			else
-				table.insert(UNSAVED_MSG_LIST, {szMsgType, szText, szMsg, szTalker, GetCurrentTime()})
+				table.insert(UNSAVED_MSG_LIST, {szMsgType, szText, szMsg, szTalker, GetCurrentTime(), szHash})
 			end
 		end)
 	end

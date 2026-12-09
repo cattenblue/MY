@@ -30,7 +30,6 @@ local CTM_CONFIG_CATACLYSM = X.LoadLUAData(X.PACKET_INFO.ROOT .. 'MY_Cataclysm/c
 
 local TEAM_VOTE_REQUEST = {}
 local BUFF_LIST = {}
-local GKP_RECORD_TOTAL = 0
 local CTM_CAPTION = ''
 local CTM_BUFF_TEAMMON = {}
 local CTM_BUFF_OFFICIAL = {}
@@ -516,7 +515,9 @@ function D.CreateControlBar()
 	or (nLootMode == PARTY_LOOT_MODE.BIDDING and OpenGoldTeam) then
 		container:AppendContentFromIni(szIniFile, 'WndButton_LootQuality')
 			:Lookup('', 'Image_LootQuality'):FromIconID(CTM_LOOT_QUALITY[nRollQuality])
-		container:AppendContentFromIni(szIniFile, 'WndButton_GKP')
+		if nLootMode == PARTY_LOOT_MODE.BIDDING and OpenGoldTeam then
+			container:AppendContentFromIni(szIniFile, 'WndButton_GKP')
+		end
 	end
 	-- 世界标记
 	if X.IsClientPlayerTeamLeader() then
@@ -712,7 +713,6 @@ function D.OnFrameCreate()
 	this:RegisterEvent('SYS_MSG_UI_OME_SKILL_CAST_LOG')
 	this:RegisterEvent('SYS_MSG_UI_OME_SKILL_EFFECT_LOG')
 	this:RegisterEvent('MY_RAID_REC_BUFF')
-	this:RegisterEvent('GKP_RECORD_TOTAL')
 	this:RegisterEvent('GVOICE_MIC_STATE_CHANGED')
 	this:RegisterEvent('GVOICE_SPEAKER_STATE_CHANGED')
 	this:RegisterEvent('ON_MY_MOSAICS_RESET')
@@ -977,8 +977,6 @@ function D.OnEvent(szEvent)
 		this:SetVisible(MY_Cataclysm.bVisible)
 	elseif szEvent == 'MY_CATACLYSM_SET_FOLD' then
 		D.UpdatePrepareBarPos()
-	elseif szEvent == 'GKP_RECORD_TOTAL' then
-		GKP_RECORD_TOTAL = arg0
 	elseif szEvent == 'GVOICE_MIC_STATE_CHANGED' then
 		D.CreateControlBar()
 	elseif szEvent == 'GVOICE_SPEAKER_STATE_CHANGED' then
@@ -1207,15 +1205,9 @@ function D.OnLButtonClick()
 		end
 		Wnd.ToggleWindow('WorldMark')
 	elseif szName == 'WndButton_GKP' then
-		local team = GetClientTeam()
-		local nLootMode = team.nLootMode
-		if nLootMode == PARTY_LOOT_MODE.BIDDING then
+		if GetClientTeam().nLootMode == PARTY_LOOT_MODE.BIDDING and OpenGoldTeam then
 			return OpenGoldTeam()
 		end
-		if not MY_GKP_MI then
-			return X.Alert(_L['Please install and load GKP addon first.'])
-		end
-		return MY_GKP_MI.TogglePanel()
 	elseif szName == 'Wnd_TeamTools' then
 		if not MY_TeamTools then
 			return X.Alert(_L['Please install and load MY_TeamTools addon first.'])
@@ -1311,7 +1303,7 @@ function D.OnMouseEnter()
 		this:SetAlpha(255)
 	end
 	if name == 'WndButton_GKP' then
-		X.OutputTip(this, _L['MY_GKP'])
+		X.OutputTip(this, _L['Open native gold team'])
 	elseif name == 'Wnd_TeamTools' then
 		X.OutputTip(this, _L['MY_TeamTools'])
 	elseif name == 'Wnd_TeamNotice' then

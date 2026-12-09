@@ -212,7 +212,7 @@ function D.OnNotifyCB()
 end
 
 -- 插入聊天内容时监控聊天信息
-function D.OnMsgArrive(szChannel, szMsg, nFont, bRich, r, g, b, dwTalkerID, szName)
+function D.OnMsgArrive(szChannel, szMsg, nFont, bRich, r, g, b, dwTalkerID, szName, dwGlobalID, tParam)
 	-- is enabled
 	if not D.bReady or not O.bCapture then
 		return
@@ -304,7 +304,8 @@ function D.OnMsgArrive(szChannel, szMsg, nFont, bRich, r, g, b, dwTalkerID, szNa
 		OutputMessage('MSG_SYS', X.EncodeEchoMsgHeader(szChannel) .. szMsg, true)
 	end
 	-- 广播消息
-	OutputMessage('MSG_MY_MONITOR', szMsg, true, nil, nil, dwTalkerID, szName)
+	local szOrigin = tParam and (tParam.szMYOriginMsg or tParam.szOriginMsg) or szChannel
+	OutputMessage('MSG_MY_MONITOR', szMsg, true, nil, nil, dwTalkerID, szName, dwGlobalID, {szMYOriginMsg = szOrigin})
 	-- 更新UI
 	if l_uiBoard then
 		local nPos = l_uiBoard:Scroll()

@@ -65,7 +65,7 @@ function D.UpdateHookFrame(hFrame, bForce)
 	local ui = X.UI(hFrame)
 	local nX = 12
 	local nY = nH - 40
-	local nItemW = (nW + 5) / 3 - 5
+	local nItemW = (nW + 5) / 2 - 5
 	local uiBtnRaidTools = ui:Fetch('WndBtn_RaidTools')
 	if uiBtnRaidTools:Count() == 0 then
 		uiBtnRaidTools = ui:Append('WndButton', {
@@ -77,23 +77,6 @@ function D.UpdateHookFrame(hFrame, bForce)
 	end
 	uiBtnRaidTools:Pos(nX, nY):Width(nItemW)
 
-	local uiBtnGKP = ui:Fetch('WndBtn_GKP')
-	if uiBtnGKP:Count() == 0 then
-		uiBtnGKP = ui:Append('WndButton', {
-			name = 'WndBtn_GKP',
-			text = _L['GKP Golden Team Record'],
-			buttonStyle = 'FLAT',
-			onClick = function()
-				if MY_GKP then
-					MY_GKP_MI.TogglePanel()
-				else
-					X.Alert(_L['You haven\'t had MY_GKP installed and loaded yet.'])
-				end
-			end,
-		})
-	end
-	uiBtnGKP:Pos(nX + nItemW + 5, nY):Width(nItemW)
-
 	local uiBtnTeamMon = ui:Fetch('WndBtn_TeamMon')
 	if uiBtnTeamMon:Count() == 0 then
 		uiBtnTeamMon = ui:Append('WndButton', {
@@ -103,7 +86,7 @@ function D.UpdateHookFrame(hFrame, bForce)
 			onClick = MY_TeamMon_Subscribe.OpenPanel,
 		})
 	end
-	uiBtnTeamMon:Pos(nX + (nItemW + 5) * 2, nY):Width(nItemW)
+	uiBtnTeamMon:Pos(nX + nItemW + 5, nY):Width(nItemW)
 end
 
 function D.UpdateHook(bForce)

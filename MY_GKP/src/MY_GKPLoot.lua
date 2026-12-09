@@ -1,7 +1,7 @@
 --------------------------------------------------------------------------------
 -- This file is part of the JX3 Mingyi Plugin.
 -- @link     : https://jx3.zhaiyiming.com/
--- @desc     : 金团记录 拾取界面
+-- @desc     : 金团拾取界面
 -- @author   : 茗伊 @双梦镇 @追风蹑影
 -- @modifier : Emil Zhai (root@zhaiyiming.com)
 -- @copyright: Emil Zhai <root@zhaiyiming.com>
@@ -11,7 +11,7 @@ local X = MY
 local MODULE_PATH = 'MY_GKP/MY_GKPLoot'
 local PLUGIN_NAME = 'MY_GKP'
 local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
-local MODULE_NAME = 'MY_GKP'
+local MODULE_NAME = 'MY_GKPLoot'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------
 if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.0') then
@@ -36,6 +36,7 @@ local GKP_LOOT_ZIBABA_ICON = 2588 -- 小铁图标
 local GKP_LOOT_ZIBABA_QUALITY = X.CONSTANT.ITEM_QUALITY.PURPLE -- 小铁品级
 
 local GKP_LOOT_RECENT = {} -- 记录上次物品或物品组分配给了谁
+local GKP_LOOT_DUNGEON_COPY -- 上次进入的副本（地图ID_副本索引），用于判断是否进入新副本
 local GKP_ITEM_QUALITIES = {
 	{ nQuality = X.CONSTANT.ITEM_QUALITY.GRAY   , szTitle = g_tStrings.STR_GRAY                },
 	{ nQuality = X.CONSTANT.ITEM_QUALITY.WHITE  , szTitle = g_tStrings.STR_WHITE               },
@@ -352,6 +353,50 @@ local ITEM_CONFIG = setmetatable({}, {
 		end
 	end,
 })
+
+function D.GetFormatLink(item, bName)
+	if type(item) == 'string' then
+		if bName then
+			return { type = 'name', name = item, text = '[' .. item ..']' }
+		else
+			return { type = 'text', text = item }
+		end
+	else
+		if item.nGenre == ITEM_GENRE.BOOK then
+			return { type = 'book', tabtype = item.dwTabType, index = item.dwIndex, bookinfo = item.nBookID, version = item.nVersion, text = '' }
+		else
+			return { type = 'iteminfo', version = item.nVersion, tabtype = item.dwTabType, index = item.dwIndex, text = '' }
+		end
+	end
+end
+
+function D.GetTeamMemberMenu(fnAction, bDisable, bSelf)
+	local tTeam, menu = {}, {}
+	for _, v in ipairs(GetClientTeam().GetTeamMemberList()) do
+		local info = X.GetTeamMemberInfo(v)
+		table.insert(tTeam, { szName = info.szName, dwID = v, dwForce = info.dwForceID, bOnline = info.bOnline})
+	end
+	local dwID = X.GetClientPlayerID()
+	table.sort(tTeam, function(a, b) return a.dwForce < b.dwForce end)
+	for _, v in ipairs(tTeam) do
+		if v.dwID ~= dwID or bSelf then
+			local szIcon, nFrame = GetForceImage(v.dwForce)
+			table.insert(menu, {
+				szOption = v.szName,
+				szLayer  = 'ICON_RIGHTMOST',
+				bDisable = bDisable and not v.bOnline,
+				szIcon   = szIcon,
+				nFrame   = nFrame,
+				rgb      = { X.GetForceColor(v.dwForce) },
+				fnAction = function()
+					fnAction(v)
+					X.UI.ClosePopupMenu()
+				end
+			})
+		end
+	end
+	return menu
+end
 
 function D.UpdateShielded()
 	GKP_AUTO_LOOT_DEBOUNCE_TIME = X.IsRestricted('MY_GKPLoot.FastLoot')
@@ -715,7 +760,7 @@ function D.OnLButtonClick()
 					local aItemData = D.GetDoodadLootInfo(dwDoodadID)
 					local t = {}
 					for k, v in ipairs(aItemData) do
-						table.insert(t, MY_GKP.GetFormatLink(v.item))
+						table.insert(t, D.GetFormatLink(v.item))
 					end
 					X.SendChat(PLAYER_TALK_CHANNEL.RAID, t)
 				end,
@@ -924,7 +969,7 @@ function D.OnItemLButtonClick()
 	end
 end
 
--- 右键拍卖
+-- 右键物品菜单
 function D.OnItemRButtonClick()
 	local szName = this:GetName()
 	if szName == 'Handle_Item' or szName == 'Box_Item' or szName == 'Handle_FilterItem' or szName == 'Box_FilterItem' then
@@ -938,7 +983,7 @@ function D.OnItemRButtonClick()
 		if not D.AuthCheck(dwDoodadID, true) then
 			return
 		end
-		X.UI.PopupMenu(D.GetItemBiddingMenu(dwDoodadID, data))
+		X.UI.PopupMenu(D.GetItemMenu(data))
 	end
 end
 
@@ -1257,7 +1302,7 @@ function D.GetBossAction(dwDoodadID, bMenu)
 				{
 					szOption = g_tStrings.STR_HOTKEY_SURE,
 					fnAction = function()
-						D.DistributeItem(MY_GKP_LOOT_BOSS, aEquipmentItemData, nil, true)
+						D.DistributeItem(MY_GKP_LOOT_BOSS, aEquipmentItemData)
 					end
 				},
 				{
@@ -1270,7 +1315,7 @@ function D.GetBossAction(dwDoodadID, bMenu)
 		end
 	end
 	if bMenu then
-		local menu = MY_GKP.GetTeamMemberMenu(function(v)
+		local menu = D.GetTeamMemberMenu(function(v)
 			MY_GKP_LOOT_BOSS = v.dwID
 			fnAction()
 		end, false, true)
@@ -1354,10 +1399,10 @@ function D.GetaPartyMember(aDoodadID)
 end
 
 -- 严格判断
-function D.DistributeItem(dwID, info, szAutoDistType, bSkipRecordPanel)
+function D.DistributeItem(dwID, info, szAutoDistType)
 	if X.IsArray(info) then
 		for _, p in ipairs(info) do
-			D.DistributeItem(dwID, p, szAutoDistType, bSkipRecordPanel)
+			D.DistributeItem(dwID, p, szAutoDistType)
 		end
 		return
 	end
@@ -1394,28 +1439,6 @@ function D.DistributeItem(dwID, info, szAutoDistType, bSkipRecordPanel)
 		if playerInfo.dwMapID ~= me.GetMapID() then -- 不在同一地图
 			return X.Alert(_L['No Pick up Object, Please confirm that in the Dungeon.'])
 		end
-		local tab = {
-			szPlayer   = playerInfo.szName,
-			dwID       = item.dwID,
-			nUiId      = item.nUiId,
-			szNpcName  = info.szDoodadName,
-			dwDoodadID = info.dwDoodadID,
-			dwTabType  = item.dwTabType,
-			dwIndex    = item.dwIndex,
-			nVersion   = item.nVersion,
-			nTime      = GetCurrentTime(),
-			nQuality   = item.nQuality,
-			dwForceID  = playerInfo.dwForceID,
-			szName     = X.GetItemNameByItem(item),
-			nGenre     = item.nGenre,
-		}
-		if item.bCanStack and item.nStackNum > 1 then
-			tab.nStackNum = item.nStackNum
-		end
-		if item.nGenre == ITEM_GENRE.BOOK then
-			tab.nBookID = item.nBookID
-		end
-		MY_GKP_MI.NewAuction(tab, IsShiftKeyDown() or bSkipRecordPanel)
 		if szAutoDistType then
 			GKP_LOOT_RECENT[szAutoDistType] = dwID
 		end
@@ -1428,7 +1451,7 @@ function D.DistributeItem(dwID, info, szAutoDistType, bSkipRecordPanel)
 	end
 end
 
-function D.GetMessageBox(dwID, aItemData, szAutoDistType, bSkipRecordPanel)
+function D.GetMessageBox(dwID, aItemData, szAutoDistType)
 	if not X.IsArray(aItemData) then
 		aItemData = {aItemData}
 	end
@@ -1452,7 +1475,7 @@ function D.GetMessageBox(dwID, aItemData, szAutoDistType, bSkipRecordPanel)
 		{
 			szOption = g_tStrings.STR_HOTKEY_SURE,
 			fnAction = function()
-				D.DistributeItem(dwID, aItemData, szAutoDistType, bSkipRecordPanel)
+				D.DistributeItem(dwID, aItemData, szAutoDistType)
 			end
 		},
 		{ szOption = g_tStrings.STR_HOTKEY_CANCEL },
@@ -1520,16 +1543,10 @@ local function GetMemberMenu(member, aItemData, szAutoDistType, aDoodadID)
 				end
 			end
 			if bConfirm then
-				D.GetMessageBox(member.dwID, aItemData, szAutoDistType, IsShiftKeyDown())
+				D.GetMessageBox(member.dwID, aItemData, szAutoDistType)
 			else
-				D.DistributeItem(member.dwID, aItemData, szAutoDistType, IsShiftKeyDown())
+				D.DistributeItem(member.dwID, aItemData, szAutoDistType)
 			end
-		end,
-		fnMouseEnter = function()
-			X.OutputTip(_L['Hold shift click to skip gkp record panel'], 136)
-		end,
-		fnMouseLeave = function()
-			HideTip()
 		end,
 	}
 end
@@ -1575,7 +1592,7 @@ function D.GetDistributeMenu(aItemData, szAutoDistType)
 end
 end
 
-function D.GetItemBiddingMenu(dwDoodadID, data)
+function D.GetItemMenu(data)
 	local menu = {}
 	table.insert(menu, { szOption = data.szName , bDisable = true })
 	table.insert(menu, X.CONSTANT.MENU_DIVIDER)
@@ -1588,52 +1605,10 @@ function D.GetItemBiddingMenu(dwDoodadID, data)
 					MY_RollMonitor.Clear({echo=false})
 				end
 			end
-			X.SendChat(PLAYER_TALK_CHANNEL.RAID, { MY_GKP.GetFormatLink(data.item), MY_GKP.GetFormatLink(_L['Roll the dice if you wang']) })
+			X.SendChat(PLAYER_TALK_CHANNEL.RAID, { D.GetFormatLink(data.item), D.GetFormatLink(_L['Roll the dice if you wang']) })
 			return 0
 		end
 	})
-	table.insert(menu, X.CONSTANT.MENU_DIVIDER)
-	for k, v in ipairs(MY_GKP.aScheme) do
-		if v[3] then
-			table.insert(menu, {
-				szOption = v[1] .. ',' .. v[2],
-				fnAction = function()
-					local bNewBidding = MY_GKP.bNewBidding == not IsShiftKeyDown()
-					if bNewBidding then
-						MY_Bidding.Open({
-							nPriceMin = v[1],
-							nPriceStep = v[2],
-							nNumber = data.item.bCanStack and data.item.nStackNum or 1,
-							dwTabType = data.item.dwTabType,
-							dwTabIndex = data.item.dwIndex,
-							nBookID = data.item.nGenre == ITEM_GENRE.BOOK and data.item.nBookID or nil,
-						})
-						return 0
-					end
-					MY_GKP_Chat.OpenFrame(data.item, D.GetDistributeMenu(data, data.nUiId), {
-						dwDoodadID = dwDoodadID,
-						data = data,
-					})
-					X.SendChat(PLAYER_TALK_CHANNEL.RAID, {
-						MY_GKP.GetFormatLink(data.item),
-						MY_GKP.GetFormatLink(_L(' %d Gold Start Bidding, off a price if you want.', v[1])),
-					})
-					return 0
-				end,
-				fnMouseEnter = function()
-					local szMsg = GetFormatText(
-						MY_GKP.bNewBidding
-							and _L['Hold SHIFT click to raise ancient bidding panel.']
-							or _L['Hold SHIFT click to raise new bidding panel.']
-						, nil, 255, 255, 0)
-					OutputTip(szMsg, 600, {this:GetAbsX(), this:GetAbsY(), this:GetW(), this:GetH()}, ALW.RIGHT_LEFT)
-				end,
-				fnMouseLeave = function()
-					HideTip()
-				end,
-			})
-		end
-	end
 	return menu
 end
 
@@ -2400,7 +2375,7 @@ local settings = {
 				'GetMessageBox',
 				'GetaPartyMember',
 				'GetItemData',
-				'GetItemBiddingMenu',
+				'GetItemMenu',
 				'OnPanelActivePartial',
 			},
 			root = D,
@@ -2444,6 +2419,29 @@ X.RegisterEvent('MY_RESTRICTION', 'MY_GKPLoot', function()
 	D.UpdateShielded()
 end)
 
+-- 清空散件老板与最近分配对象
+function D.ResetDistributeMemory()
+	MY_GKP_LOOT_BOSS = nil
+	GKP_LOOT_RECENT = {}
+end
+
+-- 进入新的副本（地图或副本索引变化）时清空分配记忆，出本再回同一副本不清空
+function D.CheckDungeonCopyChange()
+	if not X.IsInDungeonMap() then
+		return
+	end
+	local me = X.GetClientPlayer()
+	local scene = me and me.GetScene()
+	if not scene then
+		return
+	end
+	local szCopy = me.GetMapID() .. '_' .. tostring(scene.nCopyIndex)
+	if GKP_LOOT_DUNGEON_COPY ~= szCopy then
+		GKP_LOOT_DUNGEON_COPY = szCopy
+		D.ResetDistributeMemory()
+	end
+end
+
 X.RegisterEvent('LOADING_END', 'MY_GKPLoot', function()
 	D.UpdateShielded()
 	D.CloseFrame()
@@ -2451,6 +2449,7 @@ X.RegisterEvent('LOADING_END', 'MY_GKPLoot', function()
 	D.tDoodadInfo = {}
 	D.tDoodadClosed = {}
 	ITEM_CONFIG.bHideFiltered = false
+	D.CheckDungeonCopyChange()
 	D.InsertSceneLoot()
 end)
 
@@ -2537,8 +2536,7 @@ end)
 
 X.RegisterEvent('MY_GKP_LOOT_BOSS', function()
 	if not arg0 then
-		MY_GKP_LOOT_BOSS = nil
-		GKP_LOOT_RECENT = {}
+		D.ResetDistributeMemory()
 	else
 		local team = GetClientTeam()
 		if team then

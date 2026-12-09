@@ -836,7 +836,7 @@ local MSGMON_EVENT = { szName = 'MsgMonitor' }
 local CommonEventFirer = X.CommonEventFirer
 local CommonEventRegister = X.CommonEventRegister
 local function FixMsgMonBug() end
-local function MsgMonHandler(szMsg, nFont, bRich, r, g, b, szChannel, dwTalkerID, szName)
+local function MsgMonHandler(szMsg, nFont, bRich, r, g, b, szChannel, dwTalkerID, szName, ...)
 	if bRich then
 		-- filter addon comm.
 		if X.StringFindW(szMsg, 'eventlink') and X.StringFindW(szMsg, _L['Addon comm.']) then
@@ -847,7 +847,7 @@ local function MsgMonHandler(szMsg, nFont, bRich, r, g, b, szChannel, dwTalkerID
 			return
 		end
 	end
-	CommonEventFirer(MSGMON_EVENT, szChannel, szMsg, nFont, bRich, r, g, b, dwTalkerID, szName)
+	CommonEventFirer(MSGMON_EVENT, szChannel, szMsg, nFont, bRich, r, g, b, dwTalkerID, szName, ...)
 end
 function MSGMON_EVENT.OnCreateEvent(szEvent)
 	if not szEvent then

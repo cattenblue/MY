@@ -396,14 +396,14 @@ function DS:OptimizeDB()
 	return self
 end
 
-function DS:InsertMsg(szMsgType, szText, szMsg, szTalker, nTime)
+function DS:InsertMsg(szMsgType, szText, szMsg, szTalker, nTime, szHash)
 	if not szTalker then
 		szTalker = ''
 	end
 	if szMsg and szText then
 		local szuMsg    = AnsiToUTF8(szMsg)
 		local szuText   = AnsiToUTF8(szText)
-		local szHash    = GetStringCRC(szMsg)
+		szHash = szHash or GetStringCRC(szMsg)
 		local szuTalker = AnsiToUTF8(szTalker)
 		if szMsgType and nTime and not X.IsEmpty(szMsg) and szText and not X.IsEmpty(szHash) then
 			table.insert(self.aInsertQueue, {szHash = szHash, szMsgType = szMsgType, nTime = nTime, szTalker = szuTalker, szText = szuText, szMsg = szuMsg})
