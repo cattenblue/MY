@@ -402,6 +402,57 @@ function D.MigrateDB()
 	end)
 end
 
+local MASK_NAME = '，，，，，，'
+local MASK_LINK = '[' .. MASK_NAME .. ']'
+
+local function TrimServer(szName)
+	return (szName:gsub('@.*$', ''))
+end
+
+local function IsSelf(szName, dwID, dwGlobalID)
+	local me = X.GetClientPlayer()
+	if not me then
+		return false
+	end
+	if X.IsGlobalID(dwGlobalID) then
+		return dwGlobalID == X.GetClientPlayerGlobalID()
+	elseif dwID and dwID ~= 0 then
+		return dwID == me.dwID
+	end
+	return szName and szName ~= '' and TrimServer(szName) == TrimServer(me.szName)
+end
+
+local function MaskTalker(szTalker, dwTalkerID, dwGlobalID)
+	if not szTalker or szTalker == '' then
+		return szTalker
+	end
+	return IsSelf(szTalker, dwTalkerID, dwGlobalID) and szTalker or MASK_NAME
+end
+
+local function MaskMsg(szMsg)
+	local aNode = szMsg:find('namelink', 1, true) and X.XMLDecode(szMsg)
+	if not aNode then
+		return szMsg
+	end
+	local bChanged = false
+	for _, node in ipairs(aNode) do
+		if X.XMLIsNode(node) and X.XMLGetNodeType(node) == 'text' then
+			local szNode = X.XMLGetNodeData(node, 'name') or ''
+			if szNode == 'namelink' or szNode:sub(1, 9) == 'namelink_' then
+				local szName = (X.XMLGetNodeData(node, 'text') or ''):gsub('^%[', ''):gsub('%]$', '')
+				if not IsSelf(szName, tonumber(szNode:sub(10))) then
+					X.XMLSetNodeData(node, 'text', MASK_LINK)
+					X.XMLSetNodeData(node, 'name', nil)
+					X.XMLSetNodeData(node, 'eventid', nil)
+					X.XMLSetNodeData(node, 'script', nil)
+					bChanged = true
+				end
+			end
+		end
+	end
+	return bChanged and X.XMLEncode(aNode) or szMsg
+end
+
 local function ShouldMaskGoldTeamMessage(szChannel, dwTalkerID, szTalker, dwGlobalID)
 	if szChannel ~= 'MSG_TEAM' and szChannel ~= 'MSG_ROOM' then
 		return false
@@ -479,12 +530,23 @@ function D.RegisterMsgMonitor()
 				local szHead = szSource == 'MSG_ROOM' and g_tStrings.STR_TALK_HEAD_ROOM or g_tStrings.STR_TALK_HEAD_TEAM
 				szTalker = szTalker or ''
 				szText = szHead .. '[' .. szTalker .. ']' .. g_tStrings.STR_TALK_HEAD_SAY1 .. '*\n'
-				szMsg = GetFormatText(szText, nFont, r, g, b)
+				szMsg = GetFormatText(szHead .. MASK_LINK .. g_tStrings.STR_TALK_HEAD_SAY1 .. '*\n', nFont, r, g, b)
 				-- The DB key is (time, hash); keep identical masks within a second distinct.
 				szHash = GetStringCRC(X.GetUUID())
-			elseif MY_Chat and MY_Chat.UnwrapRawMessage then
-				szMsg = MY_Chat.UnwrapRawMessage(szMsg)
+			else
+				if MY_Chat and MY_Chat.UnwrapRawMessage then
+					szMsg = MY_Chat.UnwrapRawMessage(szMsg)
+				end
+				-- Hash the original message before masking; leave the text column unchanged.
+				szHash = GetStringCRC(szMsg)
+				if bRich then
+					szMsg = MaskMsg(szMsg)
+				elseif szTalker and szTalker ~= '' and not IsSelf(szTalker, dwTalkerID, dwGlobalID) then
+					local szMaskedText = szText:gsub(X.EscapeString('[' .. szTalker .. ']'), MASK_LINK)
+					szMsg = GetFormatText(szMaskedText, nFont, r, g, b)
+				end
 			end
+			szTalker = MaskTalker(szTalker, dwTalkerID, dwGlobalID)
 			if MAIN_DS then
 				MAIN_DS:InsertMsg(szMsgType, szText, szMsg, szTalker, GetCurrentTime(), szHash)
 				if D.bReady and O.bRealtimeCommit and not X.IsRestricted('MY_ChatLog.RealtimeCommit') then
