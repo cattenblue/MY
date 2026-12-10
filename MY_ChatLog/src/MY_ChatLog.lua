@@ -442,7 +442,9 @@ local function MaskMsg(szMsg)
 					local szNode = X.XMLGetNodeData(node, 'name') or ''
 					if szNode == 'namelink' or szNode:sub(1, 9) == 'namelink_' then
 						local szName = (X.XMLGetNodeData(node, 'text') or ''):gsub('^%[', ''):gsub('%]$', '')
-						if not IsSelf(szName, tonumber(szNode:sub(10))) then
+						-- namelink_<id> carries the talker's id rather than the linked player's id, so compare by name only
+						-- (otherwise every namelink inside our own message would be treated as self)
+						if not IsSelf(szName) then
 							X.XMLSetNodeData(node, 'text', MASK_LINK)
 							X.XMLSetNodeData(node, 'name', nil)
 							X.XMLSetNodeData(node, 'eventid', nil)
