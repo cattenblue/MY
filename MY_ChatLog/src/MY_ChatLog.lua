@@ -402,7 +402,7 @@ function D.MigrateDB()
 	end)
 end
 
-local MASK_NAME = '，，，，，，'
+local MASK_NAME = '´´'
 local MASK_LINK = '[' .. MASK_NAME .. ']'
 
 local function TrimServer(szName)
