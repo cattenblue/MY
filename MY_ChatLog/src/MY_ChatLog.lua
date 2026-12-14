@@ -403,7 +403,17 @@ function D.MigrateDB()
 end
 
 local MASK_NAME = 'бнбн'
-local MASK_LINK = '[' .. MASK_NAME .. ']'
+
+local function MaskName(szName)
+	if szName == '' then
+		return MASK_NAME
+	end
+	return X.StringSubW(szName, 1, 1) .. MASK_NAME
+end
+
+local function MaskLink(szName)
+	return '[' .. MaskName(szName) .. ']'
+end
 
 local function TrimServer(szName)
 	return (szName:gsub('@.*$', ''))
@@ -426,7 +436,7 @@ local function MaskTalker(szTalker, dwTalkerID, dwGlobalID)
 	if not szTalker or szTalker == '' then
 		return szTalker
 	end
-	return IsSelf(szTalker, dwTalkerID, dwGlobalID) and szTalker or MASK_NAME
+	return IsSelf(szTalker, dwTalkerID, dwGlobalID) and szTalker or MaskName(szTalker)
 end
 
 local function MaskMsg(szMsg)
@@ -445,7 +455,7 @@ local function MaskMsg(szMsg)
 						-- namelink_<id> carries the talker's id rather than the linked player's id, so compare by name only
 						-- (otherwise every namelink inside our own message would be treated as self)
 						if not IsSelf(szName) then
-							X.XMLSetNodeData(node, 'text', MASK_LINK)
+							X.XMLSetNodeData(node, 'text', MaskLink(szName))
 							X.XMLSetNodeData(node, 'name', nil)
 							X.XMLSetNodeData(node, 'eventid', nil)
 							X.XMLSetNodeData(node, 'script', nil)
@@ -538,7 +548,7 @@ function D.RegisterMsgMonitor()
 				local szHead = szSource == 'MSG_ROOM' and g_tStrings.STR_TALK_HEAD_ROOM or g_tStrings.STR_TALK_HEAD_TEAM
 				szTalker = szTalker or ''
 				szText = szHead .. '[' .. szTalker .. ']' .. g_tStrings.STR_TALK_HEAD_SAY1 .. '*\n'
-				szMsg = GetFormatText(szHead .. MASK_LINK .. g_tStrings.STR_TALK_HEAD_SAY1 .. '*\n', nFont, r, g, b)
+				szMsg = GetFormatText(szHead .. MaskLink(szTalker) .. g_tStrings.STR_TALK_HEAD_SAY1 .. '*\n', nFont, r, g, b)
 				-- The DB key is (time, hash); keep identical masks within a second distinct.
 				szHash = GetStringCRC(X.GetUUID())
 			else
@@ -550,7 +560,7 @@ function D.RegisterMsgMonitor()
 				if bRich then
 					szMsg = MaskMsg(szMsg)
 				elseif szTalker and szTalker ~= '' and not IsSelf(szTalker, dwTalkerID, dwGlobalID) then
-					local szMaskedText = szText:gsub(X.EscapeString('[' .. szTalker .. ']'), MASK_LINK)
+					local szMaskedText = szText:gsub(X.EscapeString('[' .. szTalker .. ']'), MaskLink(szTalker))
 					szMsg = GetFormatText(szMaskedText, nFont, r, g, b)
 				end
 			end
