@@ -170,6 +170,9 @@ function D.HideAllItemShadow()
 end
 
 function D.IsItemBoxLocked(dwBox, dwX)
+	if X.IsRestricted('MY_BagEx_Bag') then
+		return false
+	end
 	local szKey = dwBox .. '_' .. dwX
 	return O.tLock[szKey] or false
 end
