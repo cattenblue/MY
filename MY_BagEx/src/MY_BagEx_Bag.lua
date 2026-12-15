@@ -18,7 +18,7 @@ if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.1') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
-X.RegisterRestriction('MY_BagEx_Bag', { remake = true })
+X.RegisterRestriction('MY_BagEx_Bag', { ['*'] = false, remake = true, intl = true })
 --------------------------------------------------------------------------------
 
 local O = X.CreateUserSettingsModule(MODULE_NAME, _L['General'], {
@@ -170,6 +170,9 @@ function D.HideAllItemShadow()
 end
 
 function D.IsItemBoxLocked(dwBox, dwX)
+	if X.IsRestricted('MY_BagEx_Bag') then
+		return false
+	end
 	local szKey = dwBox .. '_' .. dwX
 	return O.tLock[szKey] or false
 end
