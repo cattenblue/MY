@@ -170,6 +170,9 @@ function D.HideAllItemShadow()
 end
 
 function D.IsItemBoxLocked(dwBox, dwX)
+	if X.IS_REMAKE and type(IsBagSlotSortLocked) == 'function' then
+		return IsBagSlotSortLocked(dwBox, dwX)
+	end
 	if X.IsRestricted('MY_BagEx_Bag') then
 		return false
 	end
