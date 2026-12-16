@@ -397,7 +397,7 @@ function D.GetObject(szType, dwID)
 	local dwType, kTarget, tInfo
 	if szType == 'DOODAD' or szType == TARGET.DOODAD then
 		dwType = TARGET.DOODAD
-		kTarget = GetDoodad(dwID)
+		kTarget = X.GetDoodad(dwID)
 	elseif IsPlayer(dwID) then
 		dwType = TARGET.PLAYER
 		local me = GetClientPlayer()
@@ -411,7 +411,7 @@ function D.GetObject(szType, dwID)
 		end
 	else
 		dwType = TARGET.NPC
-		kTarget = GetNpc(dwID)
+		kTarget = X.GetNpc(dwID)
 	end
 	tInfo = tInfo and tInfo or kTarget
 	return dwType, kTarget, tInfo

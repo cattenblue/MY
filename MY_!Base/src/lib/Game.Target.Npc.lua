@@ -116,6 +116,9 @@ X.RegisterTargetAddonMenu(X.NSFormatString('{$NS}#Game#Bosslist'), function()
 	if dwType == TARGET.NPC and (IsCtrlKeyDown() or IsAltKeyDown() or IsShiftKeyDown()) then
 		GenerateList()
 		local kNpc = X.GetNpc(dwID)
+		if not kNpc then
+			return
+		end
 		local szName = X.GetNpcName(kNpc.dwID)
 		local dwMapID = X.GetClientPlayer().GetMapID()
 		local szMapName = Table_GetMapName(dwMapID)
@@ -251,6 +254,9 @@ X.RegisterTargetAddonMenu(X.NSFormatString('{$NS}#Game#ImportantNpclist'), funct
 	if dwType == TARGET.NPC and (IsCtrlKeyDown() or IsAltKeyDown() or IsShiftKeyDown()) then
 		GenerateList()
 		local p = X.GetNpc(dwID)
+		if not p then
+			return
+		end
 		local szName = X.GetNpcName(p.dwID)
 		local dwMapID = X.GetClientPlayer().GetMapID()
 		local szMapName = Table_GetMapName(dwMapID)

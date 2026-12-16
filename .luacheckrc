@@ -2,6 +2,8 @@ ignore = {".*"}
 max_line_length	= 150
 
 globals = {
+	"Table_NpcHideInAddon",
+	"Table_DoodadHideInAddon",
 	"MY",
 	"LM",
 	"this",
