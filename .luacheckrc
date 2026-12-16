@@ -2,6 +2,8 @@ ignore = {".*"}
 max_line_length	= 150
 
 globals = {
+	"Table_NpcHideInAddon",
+	"Table_DoodadHideInAddon",
 	"MY",
 	"LM",
 	"this",
@@ -911,6 +913,8 @@ globals = {
 	"Table_GetZhenPaiLines",
 	"Table_GetDecal",
 	"Table_IsShieldedNpc",
+	"Table_NpcHideInAddon",
+	"Table_DoodadHideInAddon",
 	"Table_GetCopySuggest",
 	"Table_GetBattleFieldName",
 	"Table_GetScriptFromCommonTab",
@@ -1431,6 +1435,7 @@ globals = {
 	"CloseRaidPanel",
 	"OpenUISettingPanel",
 	"IsBagInSort",
+	"IsBagSlotSortLocked",
 	"IsBankInSort",
 	"FormatMoneyTab",
 	"MoneyOptCmp",

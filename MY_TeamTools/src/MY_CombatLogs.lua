@@ -670,7 +670,7 @@ X.RegisterEvent('PLAYER_LEAVE_SCENE', function()
 end)
 
 X.RegisterEvent('NPC_ENTER_SCENE', function()
-	if not LOG_ENABLE then
+	if not LOG_ENABLE or X.IsNpcHiddenByID(arg0) then
 		return
 	end
 	if D.WillRecID(arg0) then
@@ -680,7 +680,7 @@ X.RegisterEvent('NPC_ENTER_SCENE', function()
 end)
 
 X.RegisterEvent('NPC_LEAVE_SCENE', function()
-	if not LOG_ENABLE then
+	if not LOG_ENABLE or X.IsNpcHiddenByID(arg0) then
 		return
 	end
 	if D.WillRecID(arg0) then
@@ -690,7 +690,7 @@ X.RegisterEvent('NPC_LEAVE_SCENE', function()
 end)
 
 X.RegisterEvent('DOODAD_ENTER_SCENE', function()
-	if not LOG_ENABLE then
+	if not LOG_ENABLE or X.IsDoodadHiddenByID(arg0) then
 		return
 	end
 	D.OnDoodadUpdate(arg0)
@@ -698,7 +698,7 @@ X.RegisterEvent('DOODAD_ENTER_SCENE', function()
 end)
 
 X.RegisterEvent('DOODAD_LEAVE_SCENE', function()
-	if not LOG_ENABLE then
+	if not LOG_ENABLE or X.IsDoodadHiddenByID(arg0) then
 		return
 	end
 	D.OnDoodadUpdate(arg0)
@@ -728,7 +728,7 @@ X.RegisterEvent('PLAYER_SAY', function()
 	end
 	-- arg0: szContent, arg1: dwTalkerID, arg2: nChannel, arg3: szName, arg4: bOnlyShowBallon
 	-- arg5: bSecurity, arg6: bGMAccount, arg7: bCheater, arg8: dwTitleID, arg9: szMsg
-	if not X.IsPlayer(arg1) and D.WillRecID(arg1) then
+	if not X.IsPlayer(arg1) and D.WillRecID(arg1) and not X.IsNpcHiddenByID(arg1) then
 		local szText = X.GetPureText(arg0)
 		if szText and szText ~= '' then
 			D.OnTargetUpdate(arg1)

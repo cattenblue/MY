@@ -265,6 +265,9 @@ end
 
 function D.OnObjectEnterScene(dwType, dwID)
 	local tar = X.GetTargetHandle(dwType, dwID)
+	if not tar then
+		return
+	end
 	local rule = CIRCLE_RULE[dwType][tar.dwTemplateID]
 	if rule and (not rule.bDrawOnlyMyEmployer or dwType ~= TARGET.NPC or tar.dwEmployer == X.GetClientPlayerID()) then
 		local cache = setmetatable({}, { __index = rule })

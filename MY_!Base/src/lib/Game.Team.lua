@@ -86,7 +86,7 @@ end
 ---@return boolean @ÊÇ·ñ³É¹¦
 function X.SetTeamMarkCharacter(nMark, dwID)
 	local npc = not X.IsPlayer(dwID) and X.GetNpc(dwID) or nil
-	if npc and X.IsShieldedNpc(npc.dwTemplateID) then
+	if (npc and X.IsShieldedNpc(npc.dwTemplateID)) or (not npc and X.IsNpc(dwID) and X.IsNpcHiddenByID(dwID)) then
 		return false
 	end
 	return GetClientTeam().SetTeamMark(nMark, dwID) or false

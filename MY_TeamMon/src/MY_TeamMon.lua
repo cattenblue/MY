@@ -1699,7 +1699,7 @@ function D.OnCallMessage(szEvent, szContent, dwNpcID, szNpcName)
 	end
 	if dwNpcID and not X.IsPlayer(dwNpcID) then
 		local npc = X.GetNpc(dwNpcID)
-		if npc and X.IsShieldedNpc(npc.dwTemplateID, 'TALK') then
+		if (npc and X.IsShieldedNpc(npc.dwTemplateID, 'TALK')) or (not npc and X.IsNpcHiddenByID(dwNpcID)) then
 			return
 		end
 	end

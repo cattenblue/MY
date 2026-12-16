@@ -199,18 +199,54 @@ function X.GetPlayer(dwID)
 	return GetPlayer(dwID)
 end
 
+-- 隐藏标记来自模板表，按类型分别缓存，避免每帧重复查表。
+local function CreateHideInAddonCheck(fnCheck)
+	local cache = {}
+	return function(dwTemplateID)
+		if not fnCheck or not dwTemplateID then
+			return false
+		end
+		if cache[dwTemplateID] == nil then
+			cache[dwTemplateID] = fnCheck(dwTemplateID) or false
+		end
+		return cache[dwTemplateID]
+	end
+end
+
+X.IsNpcHiddenInAddon = CreateHideInAddonCheck(Table_NpcHideInAddon)
+X.IsDoodadHiddenInAddon = CreateHideInAddonCheck(Table_DoodadHideInAddon)
+
+-- 事件只提供实例 ID 时，区分模板隐藏和对象已离开视野。
+function X.IsNpcHiddenByID(dwID)
+	local npc = GetNpc(dwID)
+	return npc and X.IsNpcHiddenInAddon(npc.dwTemplateID) or false
+end
+
+function X.IsDoodadHiddenByID(dwID)
+	local doodad = GetDoodad(dwID)
+	return doodad and X.IsDoodadHiddenInAddon(doodad.dwTemplateID) or false
+end
+
 -- 获取 NPC 对象
 ---@param dwID number @NPC ID
 ---@return userdata | nil @NPC 对象，获取失败返回空
 function X.GetNpc(dwID)
-	return GetNpc(dwID)
+	local npc = GetNpc(dwID)
+	if npc and not X.IsNpcHiddenInAddon(npc.dwTemplateID) then
+		return npc
+	end
+	return nil
 end
 
 -- 获取交互物件对象
 ---@param dwID number @交互物件ID
 ---@return userdata | nil @交互物件对象，获取失败返回空
 function X.GetDoodad(dwID)
-	return GetDoodad(dwID)
+	local doodad = GetDoodad(dwID)
+	if doodad and not X.IsDoodadHiddenInAddon(doodad.dwTemplateID) then
+		return doodad
+	end
+	return nil
 end
 
 -- 获取物品对象
@@ -248,7 +284,12 @@ end
 ---@return userdata | nil @目标对象，获取失败返回空
 function X.GetTargetHandle(dwType, dwID)
 	if GetTargetHandle then
-		return GetTargetHandle(dwType, dwID)
+		local target, dwFullyID = GetTargetHandle(dwType, dwID)
+		if target and ((dwType == TARGET.NPC and X.IsNpcHiddenInAddon(target.dwTemplateID))
+			or (dwType == TARGET.DOODAD and X.IsDoodadHiddenInAddon(target.dwTemplateID))) then
+			return nil
+		end
+		return target, dwFullyID
 	end
 	if dwType == TARGET.NPC then
 		return X.GetNpc(dwID)

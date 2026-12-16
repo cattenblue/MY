@@ -91,7 +91,8 @@ function D.OnAlertPetChange()
 			local me = X.GetClientPlayer()
 			if me and me.dwForceID == FORCE_TYPE.WU_DU then
 				local pet = me.GetPet()
-				if pet and pet.dwID == arg0 and (GetLogicFrameCount() - D.nFrameXJ) >= 32 then
+				if pet and pet.dwID == arg0 and not X.IsNpcHiddenInAddon(pet.dwTemplateID)
+				and (GetLogicFrameCount() - D.nFrameXJ) >= 32 then
 					OutputWarningMessage('MSG_WARNING_YELLOW', _L('Your pet [%s] disappeared!',  pet.szName))
 					PlaySound(SOUND.UI_SOUND, g_sound.CloseAuction)
 				end
@@ -119,7 +120,7 @@ local function UpdatePetMark(bMark)
 		return
 	end
 	local pet = me.GetPet()
-	if pet then
+	if pet and not X.IsNpcHiddenInAddon(pet.dwTemplateID) then
 		local dwEffect = 13
 		if not bMark then
 			dwEffect = 0
@@ -138,7 +139,7 @@ function D.OnMarkPetChange()
 				end)
 			else
 				local npc = X.GetNpc(arg0)
-				if npc.dwTemplateID == 46297 and npc.dwEmployer == X.GetClientPlayerID() then
+				if npc and npc.dwTemplateID == 46297 and npc.dwEmployer == X.GetClientPlayerID() then
 					SceneObject_SetTitleEffect(TARGET.NPC, npc.dwID, 13)
 				end
 			end
