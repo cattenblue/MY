@@ -1,10 +1,10 @@
 return {
-	['MY_GKP'] = '金团记录',
+	['MY_GKP'] = '金团拾取',
 	['MY GKP'] = '茗伊金团',
 	-- GKP.lua --
 	['Set Force Color'] = '牌子按照职业颜色着色',
 	['select equip boss'] = '选择散件老板（右键可重选）',
-	['GKP does not support bidding, please re open loot list.'] = '该物品需要拍卖分配，金团记录不支持拍团模式，请关闭拾取窗口重新打开系统拾取列表。',
+	['GKP does not support bidding, please re open loot list.'] = '该物品需要拍卖分配，金团拾取不支持拍团模式，请关闭拾取窗口重新打开系统拾取列表。',
 	['Show Gold Brick'] = '显示单位为金砖',
 	['salary'] = '工资发放',
 	['Treasure Chests'] = '宝箱',
@@ -134,7 +134,7 @@ return {
 	['switch styles'] = '切换样式',
 	['Link All Item'] = '贴出所有物品',
 	['The Account is Negative, no money is coming out!'] = '记账的人肯定是猪，账是负的发不出钱了！',
-	['GKP_TIPS'] = '《金团记录 - 拾取列表》操作指南。\n1、本拾取列表为金团记录插件提供，插件安装后关闭了官方自带的拾取列表，如想恢复请不要加载金团记录。\n2、拾取列表对特定的道具拥有分配记忆功能，例如小铁和裂石等，只需要按住Shift点击闪烁边框的道具即可分配给上一个人。\n3、拾取列表左上角有更换样式的按钮，可以自由选择喜欢的样式。\n4、分配时按住Shift会阻止弹出记录界面，达到快速分配的目的。\n5、如果分配时勾选了散件老板，那么会出现一键分配所有物品给这个成员的选项，在关闭按钮旁边。\n6、按住Alt可以预览外观。',
+	['GKP_TIPS'] = '《金团拾取》操作指南。\n1、在“常用 → 采集拾取”中可按地图启用金团拾取，关闭后恢复系统拾取列表。\n2、物品分配保留最近分配对象，可从分配菜单快速选择。\n3、拾取列表左上角可切换样式，设置掉落过滤和自动拾取。\n4、可选择散件老板，一键分配装备；分配前仍需确认。\n5、可在设置中按物品类型和品质配置分配二次确认。\n6、按住Alt可以预览外观。',
 	['Roll the dice if you wang'] = ' 要的请Roll点，命令 /roll。',
 	['Hold SHIFT click to raise ancient bidding panel.'] = '按住SHIFT点击，可打开旧版拍卖界面。',
 	['Hold SHIFT click to raise new bidding panel.'] = '按住SHIFT点击，可打开新版拍卖界面。',

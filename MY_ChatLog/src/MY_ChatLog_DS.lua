@@ -14,7 +14,7 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_ChatLog'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.0') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.30') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
@@ -396,14 +396,14 @@ function DS:OptimizeDB()
 	return self
 end
 
-function DS:InsertMsg(szMsgType, szText, szMsg, szTalker, nTime)
+function DS:InsertMsg(szMsgType, szText, szMsg, szTalker, nTime, szHash)
 	if not szTalker then
 		szTalker = ''
 	end
 	if szMsg and szText then
 		local szuMsg    = AnsiToUTF8(szMsg)
 		local szuText   = AnsiToUTF8(szText)
-		local szHash    = GetStringCRC(szMsg)
+		szHash = szHash or GetStringCRC(szMsg)
 		local szuTalker = AnsiToUTF8(szTalker)
 		if szMsgType and nTime and not X.IsEmpty(szMsg) and szText and not X.IsEmpty(szHash) then
 			table.insert(self.aInsertQueue, {szHash = szHash, szMsgType = szMsgType, nTime = nTime, szTalker = szuTalker, szText = szuText, szMsg = szuMsg})

@@ -14,7 +14,7 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_Toolbox'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.17') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.32') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
@@ -43,8 +43,8 @@ function D.Apply()
 				return
 			end
 			-- 确定当前对话对象是醉逍遥（18707）
-			local target = GetTargetHandle(X.GetClientPlayer().GetTarget())
-			if target and target.dwTemplateID ~= 18707 then
+			local target = X.GetTargetHandle(X.GetClientPlayer().GetTarget())
+			if not target or target.dwTemplateID ~= 18707 then
 				return
 			end
 			local szText = arg1

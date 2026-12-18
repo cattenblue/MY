@@ -15,7 +15,7 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_TeamMon_CircleLine'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.26') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.32') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
@@ -265,6 +265,9 @@ end
 
 function D.OnObjectEnterScene(dwType, dwID)
 	local tar = X.GetTargetHandle(dwType, dwID)
+	if not tar then
+		return
+	end
 	local rule = CIRCLE_RULE[dwType][tar.dwTemplateID]
 	if rule and (not rule.bDrawOnlyMyEmployer or dwType ~= TARGET.NPC or tar.dwEmployer == X.GetClientPlayerID()) then
 		local cache = setmetatable({}, { __index = rule })

@@ -15,7 +15,7 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_LifeBar_ScreenArrow'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.1') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.32') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
@@ -397,7 +397,7 @@ function D.GetObject(szType, dwID)
 	local dwType, kTarget, tInfo
 	if szType == 'DOODAD' or szType == TARGET.DOODAD then
 		dwType = TARGET.DOODAD
-		kTarget = GetDoodad(dwID)
+		kTarget = X.GetDoodad(dwID)
 	elseif IsPlayer(dwID) then
 		dwType = TARGET.PLAYER
 		local me = GetClientPlayer()
@@ -411,7 +411,7 @@ function D.GetObject(szType, dwID)
 		end
 	else
 		dwType = TARGET.NPC
-		kTarget = GetNpc(dwID)
+		kTarget = X.GetNpc(dwID)
 	end
 	tInfo = tInfo and tInfo or kTarget
 	return dwType, kTarget, tInfo

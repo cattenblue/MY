@@ -214,6 +214,9 @@ function X.SetClientPlayerTarget(dwType, dwID)
 		end
 	elseif dwType == TARGET.NPC then
 		local npc = X.GetNpc(dwID)
+		if not npc and X.IsNpcHiddenByID(dwID) then
+			return false
+		end
 		if npc and not npc.IsSelectable() and X.IsRestricted('X.SET_TARGET') then
 			--[[#DEBUG BEGIN]]
 			X.OutputDebugMessage('SetClientPlayerTarget', 'Set target to unselectable npc.', X.DEBUG_LEVEL.WARNING)
@@ -221,7 +224,7 @@ function X.SetClientPlayerTarget(dwType, dwID)
 			return false
 		end
 	elseif dwType == TARGET.DOODAD then
-		if X.IsRestricted('X.SET_TARGET') then
+		if X.IsRestricted('X.SET_TARGET') or X.IsDoodadHiddenByID(dwID) then
 			--[[#DEBUG BEGIN]]
 			X.OutputDebugMessage('SetClientPlayerTarget', 'Set target to doodad.', X.DEBUG_LEVEL.WARNING)
 			--[[#DEBUG END]]

@@ -14,7 +14,7 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_Cataclysm'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.24') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.32') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
@@ -70,6 +70,9 @@ do
 local function onNpcEnterScene()
 	local me = X.GetClientPlayer()
 	local npc = X.GetNpc(arg0)
+	if not npc then
+		return
+	end
 	if X.IsBoss(me.GetMapID(), npc.dwTemplateID) then
 		CTM_BOSS_CACHE[npc.dwID] = npc
 	end
@@ -88,18 +91,18 @@ X.RegisterEvent('NPC_ENTER_SCENE', 'MY_Cataclysm', onNpcEnterScene)
 
 local function onNpcLeaveScene()
 	local me = X.GetClientPlayer()
-	local npc = X.GetNpc(arg0)
-	if CHANGGE_REAL_SHADOW_CACHE[arg0] then
+	local dwEmployer = CHANGGE_REAL_SHADOW_CACHE[arg0]
+	if dwEmployer then
 		if not (IsEnemy(X.GetClientPlayerID(), arg0) and X.IsRestricted('MY_Cataclysm.CHANGGE_SHADOW')) then
 			local dwType, dwID = X.GetCharacterTarget(me)
 			if dwType == TARGET.NPC and dwID == arg0 then
-				X.SetClientPlayerTarget(TARGET.PLAYER, npc.dwEmployer)
+				X.SetClientPlayerTarget(TARGET.PLAYER, dwEmployer)
 			end
 		end
-		CHANGGE_REAL_SHADOW_CACHE[CHANGGE_REAL_SHADOW_CACHE[arg0]] = nil
+		CHANGGE_REAL_SHADOW_CACHE[dwEmployer] = nil
 		CHANGGE_REAL_SHADOW_CACHE[arg0] = nil
 	end
-	CTM_BOSS_CACHE[npc.dwID] = nil
+	CTM_BOSS_CACHE[arg0] = nil
 end
 X.RegisterEvent('NPC_LEAVE_SCENE', 'MY_Cataclysm', onNpcLeaveScene)
 end

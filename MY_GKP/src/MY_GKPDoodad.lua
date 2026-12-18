@@ -14,12 +14,12 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_GKPDoodad'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.0') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.31') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
 X.RegisterRestriction('MY_GKPDoodad.HeadName', { ['*'] = false })
-X.RegisterRestriction('MY_GKPDoodad.AutoInteract', { ['*'] = true, intl = false })
+X.RegisterRestriction('MY_GKPDoodad.AutoInteract', { ['*'] = true })
 X.RegisterRestriction('MY_GKPDoodad.MapRestriction', { ['*'] = true, intl = false })
 --------------------------------------------------------------------------
 
@@ -93,7 +93,7 @@ local O = X.CreateUserSettingsModule('MY_GKPDoodad', _L['General'], {
 		szDescription = X.MakeCaption({
 			_L['Auto craft'],
 		}),
-		szRestriction = 'MY_GKPDoodad.MapRestriction',
+		szRestriction = 'MY_GKPDoodad.AutoInteract',
 		xSchema = X.Schema.Boolean,
 		xDefaultValue = false,
 	},
@@ -103,7 +103,7 @@ local O = X.CreateUserSettingsModule('MY_GKPDoodad', _L['General'], {
 		szDescription = X.MakeCaption({
 			_L['Interact in fight'],
 		}),
-		szRestriction = 'MY_GKPDoodad.MapRestriction',
+		szRestriction = 'MY_GKPDoodad.AutoInteract',
 		xSchema = X.Schema.Boolean,
 		xDefaultValue = false,
 	},
@@ -262,8 +262,12 @@ local function IsShowNameDisabled()
 	return false
 end
 
+local function IsAutoInteractEnabled()
+	return O.bInteract and not X.IsRestricted('MY_GKPDoodad.AutoInteract')
+end
+
 local function IsAutoInteractDisabled()
-	return not O.bInteract or IsShiftKeyDown() or Station.Lookup('Normal/MY_GKPLoot') or X.IsRestricted('MY_GKPDoodad.AutoInteract')
+	return not IsAutoInteractEnabled() or IsShiftKeyDown() or Station.Lookup('Normal/MY_GKPLoot')
 end
 
 local D = {
@@ -893,6 +897,10 @@ end)
 --------------------------------------------------------------------------------
 local PS = { nPriority = 2.1 }
 
+local function IsCraftFilterEnabled()
+	return O.bShowName or IsAutoInteractEnabled()
+end
+
 function PS.OnPanelActive(frame)
 	local ui = X.UI(frame)
 	local nW, nH = ui:Size()
@@ -1065,7 +1073,7 @@ function PS.OnPanelActive(frame)
 							O.tCraft = O.tCraft
 							D.RescanNearby()
 						end,
-						autoEnable = function() return O.bShowName or O.bInteract end,
+						autoEnable = IsCraftFilterEnabled,
 					})
 					nX = nX + 90
 				end
@@ -1084,7 +1092,7 @@ function PS.OnPanelActive(frame)
 				O.bMiningDoodad = bChecked
 				D.RescanNearby()
 			end,
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 7
 
 		nX = ui:Append('WndCheckBox', {
@@ -1095,7 +1103,7 @@ function PS.OnPanelActive(frame)
 				O.bHerbalismDoodad = bChecked
 				D.RescanNearby()
 			end,
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 7
 
 		nX = ui:Append('WndCheckBox', {
@@ -1106,7 +1114,7 @@ function PS.OnPanelActive(frame)
 				O.bSkinningDoodad = bChecked
 				D.RescanNearby()
 			end,
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 7
 
 		nX = ui:Append('WndCheckBox', {
@@ -1117,7 +1125,7 @@ function PS.OnPanelActive(frame)
 				O.bQuestDoodad = bChecked
 				D.RescanNearby()
 			end,
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 7
 
 		nX = ui:Append('WndCheckBox', {
@@ -1128,7 +1136,7 @@ function PS.OnPanelActive(frame)
 				O.bReadInscriptionDoodad = bChecked
 				D.RescanNearby()
 			end,
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 7
 
 		nX = ui:Append('WndCheckBox', {
@@ -1139,7 +1147,7 @@ function PS.OnPanelActive(frame)
 				O.bUnreadInscriptionDoodad = bChecked
 				D.RescanNearby()
 			end,
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 7
 
 		nX = ui:Append('WndCheckBox', {
@@ -1150,7 +1158,7 @@ function PS.OnPanelActive(frame)
 				O.bOtherDoodad = bChecked
 				D.RescanNearby()
 			end,
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 7
 
 		-- recent / all
@@ -1167,7 +1175,7 @@ function PS.OnPanelActive(frame)
 				render = _L['Recent crafted doodads during current game'],
 				position = X.UI.TIP_POSITION.TOP_BOTTOM,
 			},
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 10
 
 		nX = ui:Append('WndCheckBox', {
@@ -1178,7 +1186,7 @@ function PS.OnPanelActive(frame)
 				O.bAllDoodad = bChecked
 				D.RescanNearby()
 			end,
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 10
 
 		-- custom
@@ -1192,7 +1200,7 @@ function PS.OnPanelActive(frame)
 				D.RescanNearby()
 				ui:Fetch('Edit_Custom'):Enable(bChecked)
 			end,
-			autoEnable = function() return O.bShowName or O.bInteract end,
+			autoEnable = IsCraftFilterEnabled,
 		}):AutoWidth():Pos('BOTTOMRIGHT') + 5
 
 		ui:Append('WndEditBox', {
@@ -1213,7 +1221,7 @@ function PS.OnPanelActive(frame)
 				end,
 				position = X.UI.TIP_POSITION.BOTTOM_TOP,
 			},
-			autoEnable = function() return (O.bShowName or O.bInteract) and O.bCustom end,
+			autoEnable = function() return IsCraftFilterEnabled() and O.bCustom end,
 		})
 	end
 end

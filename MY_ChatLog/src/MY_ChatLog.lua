@@ -14,7 +14,7 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_ChatLog'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.0') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.30') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
@@ -402,6 +402,99 @@ function D.MigrateDB()
 	end)
 end
 
+local MASK_NAME = 'бнбн'
+
+local function MaskName(szName)
+	if szName == '' then
+		return MASK_NAME
+	end
+	return X.StringSubW(szName, 1, 1) .. MASK_NAME
+end
+
+local function MaskLink(szName)
+	return '[' .. MaskName(szName) .. ']'
+end
+
+local function TrimServer(szName)
+	return (szName:gsub('@.*$', ''))
+end
+
+local function IsSelf(szName, dwID, dwGlobalID)
+	local me = X.GetClientPlayer()
+	if not me then
+		return false
+	end
+	if X.IsGlobalID(dwGlobalID) then
+		return dwGlobalID == X.GetClientPlayerGlobalID()
+	elseif dwID and dwID ~= 0 then
+		return dwID == me.dwID
+	end
+	return szName and szName ~= '' and TrimServer(szName) == TrimServer(me.szName)
+end
+
+local function MaskTalker(szTalker, dwTalkerID, dwGlobalID)
+	if not szTalker or szTalker == '' then
+		return szTalker
+	end
+	return IsSelf(szTalker, dwTalkerID, dwGlobalID) and szTalker or MaskName(szTalker)
+end
+
+local function MaskMsg(szMsg)
+	local aNode = szMsg:find('namelink', 1, true) and X.XMLDecode(szMsg)
+	if not aNode then
+		return szMsg
+	end
+	local bChanged = false
+	local function MaskNodes(aNodes)
+		for _, node in ipairs(aNodes) do
+			if X.XMLIsNode(node) then
+				if X.XMLGetNodeType(node) == 'text' then
+					local szNode = X.XMLGetNodeData(node, 'name') or ''
+					if szNode == 'namelink' or szNode:sub(1, 9) == 'namelink_' then
+						local szName = (X.XMLGetNodeData(node, 'text') or ''):gsub('^%[', ''):gsub('%]$', '')
+						-- namelink_<id> carries the talker's id rather than the linked player's id, so compare by name only
+						-- (otherwise every namelink inside our own message would be treated as self)
+						if not IsSelf(szName) then
+							X.XMLSetNodeData(node, 'text', MaskLink(szName))
+							X.XMLSetNodeData(node, 'name', nil)
+							X.XMLSetNodeData(node, 'eventid', nil)
+							X.XMLSetNodeData(node, 'script', nil)
+							bChanged = true
+						end
+					end
+				end
+				MaskNodes(X.XMLGetNodeChildren(node))
+			end
+		end
+	end
+	MaskNodes(aNode)
+	return bChanged and X.XMLEncode(aNode) or szMsg
+end
+
+local function ShouldMaskGoldTeamMessage(szChannel, dwTalkerID, szTalker, dwGlobalID)
+	if szChannel ~= 'MSG_TEAM' and szChannel ~= 'MSG_ROOM' then
+		return false
+	end
+	local me = X.GetClientPlayer()
+	if not me then
+		return false
+	end
+	local team = GetClientTeam()
+	local bBidding = team and PARTY_LOOT_MODE.BIDDING and team.nLootMode == PARTY_LOOT_MODE.BIDDING
+	local room = X.IsClientPlayerCrossServer() and RoomBase_GetRoomInfo and RoomBase_GetRoomInfo()
+	local bRoomDungeon = room and room.nTargetMapID == me.GetMapID()
+	if szChannel ~= (bRoomDungeon and 'MSG_ROOM' or 'MSG_TEAM')
+	or not (bBidding or (bRoomDungeon and room.bBiddingMode)) then
+		return false
+	end
+	if X.IsGlobalID(dwGlobalID) then
+		return dwGlobalID ~= X.GetClientPlayerGlobalID()
+	elseif dwTalkerID and dwTalkerID ~= 0 then
+		return dwTalkerID ~= me.dwID
+	end
+	return not szTalker or szTalker == '' or szTalker ~= me.szName
+end
+
 local REGISTER_MONITOR_MSG_TYPE = {}
 function D.RegisterMsgMonitor()
 	for szMsgType, _ in pairs(REGISTER_MONITOR_MSG_TYPE) do
@@ -417,7 +510,7 @@ function D.RegisterMsgMonitor()
 		end
 	end
 	for szMsgType, _ in pairs(tMsgType) do
-		X.RegisterMsgMonitor(szMsgType, 'MY_ChatLog', function(szMsgType, szMsg, nFont, bRich, r, g, b, dwTalkerID, szTalker)
+		X.RegisterMsgMonitor(szMsgType, 'MY_ChatLog', function(szMsgType, szMsg, nFont, bRich, r, g, b, dwTalkerID, szTalker, dwGlobalID, tParam)
 			local szText = szMsg
 			if bRich then
 				szText = GetPureText(szMsg)
@@ -446,16 +539,39 @@ function D.RegisterMsgMonitor()
 					end
 				end
 			end
-			if MY_Chat and MY_Chat.UnwrapRawMessage then
-				szMsg = MY_Chat.UnwrapRawMessage(szMsg)
+			local szSource = szMsgType
+			if tParam and (szMsgType == 'MSG_WHISPER' or szMsgType == 'MSG_MY_MONITOR') then
+				szSource = tParam.szMYOriginMsg or tParam.szOriginMsg or szMsgType
 			end
+			local szHash
+			if ShouldMaskGoldTeamMessage(szSource, dwTalkerID, szTalker, dwGlobalID) then
+				local szHead = szSource == 'MSG_ROOM' and g_tStrings.STR_TALK_HEAD_ROOM or g_tStrings.STR_TALK_HEAD_TEAM
+				szTalker = szTalker or ''
+				szText = szHead .. '[' .. szTalker .. ']' .. g_tStrings.STR_TALK_HEAD_SAY1 .. '*\n'
+				szMsg = GetFormatText(szHead .. MaskLink(szTalker) .. g_tStrings.STR_TALK_HEAD_SAY1 .. '*\n', nFont, r, g, b)
+				-- The DB key is (time, hash); keep identical masks within a second distinct.
+				szHash = GetStringCRC(X.GetUUID())
+			else
+				if MY_Chat and MY_Chat.UnwrapRawMessage then
+					szMsg = MY_Chat.UnwrapRawMessage(szMsg)
+				end
+				-- Hash the original message before masking; leave the text column unchanged.
+				szHash = GetStringCRC(szMsg)
+				if bRich then
+					szMsg = MaskMsg(szMsg)
+				elseif szTalker and szTalker ~= '' and not IsSelf(szTalker, dwTalkerID, dwGlobalID) then
+					local szMaskedText = szText:gsub(X.EscapeString('[' .. szTalker .. ']'), MaskLink(szTalker))
+					szMsg = GetFormatText(szMaskedText, nFont, r, g, b)
+				end
+			end
+			szTalker = MaskTalker(szTalker, dwTalkerID, dwGlobalID)
 			if MAIN_DS then
-				MAIN_DS:InsertMsg(szMsgType, szText, szMsg, szTalker, GetCurrentTime())
+				MAIN_DS:InsertMsg(szMsgType, szText, szMsg, szTalker, GetCurrentTime(), szHash)
 				if D.bReady and O.bRealtimeCommit and not X.IsRestricted('MY_ChatLog.RealtimeCommit') then
 					D.FlushDB()
 				end
 			else
-				table.insert(UNSAVED_MSG_LIST, {szMsgType, szText, szMsg, szTalker, GetCurrentTime()})
+				table.insert(UNSAVED_MSG_LIST, {szMsgType, szText, szMsg, szTalker, GetCurrentTime(), szHash})
 			end
 		end)
 	end

@@ -14,7 +14,7 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_Focus'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.0') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.32') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
@@ -471,7 +471,7 @@ function D.RemoveFocusPattern(szPattern)
 		for i = #FOCUS_LIST, 1, -1 do
 			local p = FOCUS_LIST[i]
 			local KObject = X.GetTargetHandle(p.dwType, p.dwID)
-			local dwTemplateID = p.dwType == TARGET.PLAYER and p.dwID or KObject.dwTemplateID
+			local dwTemplateID = p.dwType == TARGET.PLAYER and p.dwID or (KObject and KObject.dwTemplateID)
 			if KObject and X.GetTargetName(p.dwType, p.dwID, { eShowID = 'never' }) == szPattern
 			and not l_tTempFocusList[p.dwType][p.dwID]
 			and not O.tStaticFocus[p.dwType][dwTemplateID] then
@@ -489,8 +489,8 @@ function D.SetFocusID(dwType, dwID, bSave)
 	dwType, dwID = tonumber(dwType), tonumber(dwID)
 	if bSave then
 		local KObject = X.GetTargetHandle(dwType, dwID)
-		local dwTemplateID = dwType == TARGET.PLAYER and dwID or KObject.dwTemplateID
-		if O.tStaticFocus[dwType][dwTemplateID] then
+		local dwTemplateID = dwType == TARGET.PLAYER and dwID or (KObject and KObject.dwTemplateID)
+		if not dwTemplateID or O.tStaticFocus[dwType][dwTemplateID] then
 			return
 		end
 		O.tStaticFocus[dwType][dwTemplateID] = true
@@ -513,8 +513,8 @@ function D.RemoveFocusID(dwType, dwID)
 		D.OnObjectLeaveScene(dwType, dwID)
 	end
 	local KObject = X.GetTargetHandle(dwType, dwID)
-	local dwTemplateID = dwType == TARGET.PLAYER and dwID or KObject.dwTemplateID
-	if O.tStaticFocus[dwType][dwTemplateID] then
+	local dwTemplateID = dwType == TARGET.PLAYER and dwID or (KObject and KObject.dwTemplateID)
+	if dwTemplateID and O.tStaticFocus[dwType][dwTemplateID] then
 		O.tStaticFocus[dwType][dwTemplateID] = nil
 		O.tStaticFocus = O.tStaticFocus
 		D.RescanNearby()

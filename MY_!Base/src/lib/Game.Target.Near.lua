@@ -249,14 +249,17 @@ X.BreatheCall(X.NSFormatString('{$NS}#FIGHT_HINT_TRIGGER'), function()
 end)
 X.RegisterEvent('NPC_ENTER_SCENE', function()
 	local npc = X.GetNpc(arg0)
-	if npc and npc.dwEmployer ~= 0 then
+	if not npc then
+		return
+	end
+	if npc.dwEmployer ~= 0 then
 		NEARBY_PET[arg0] = npc
 	end
-	if npc and X.IsBoss(X.GetMapID(), npc.dwTemplateID) then
+	if X.IsBoss(X.GetMapID(), npc.dwTemplateID) then
 		NEARBY_BOSS[arg0] = npc
 	end
 	NEARBY_NPC[arg0] = npc
-	NEARBY_FIGHT[arg0] = npc and npc.bFightState or false
+	NEARBY_FIGHT[arg0] = npc.bFightState
 end)
 X.RegisterEvent('NPC_LEAVE_SCENE', function()
 	NEARBY_PET[arg0] = nil

@@ -14,7 +14,7 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_Chat'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.26') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.27') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
@@ -80,7 +80,7 @@ function D.ClearMsg(szMsg)
 	return MY_Chat.UnwrapRawMessage(szMsg)
 end
 
-function D.OnMessageArrive(szChannel, szMsg, nFont, bRich, r, g, b, dwTalkerID, szName)
+function D.OnMessageArrive(szChannel, szMsg, nFont, bRich, r, g, b, dwTalkerID, szName, dwGlobalID)
 	local me = X.GetClientPlayer()
 	if not me then
 		return
@@ -101,7 +101,7 @@ function D.OnMessageArrive(szChannel, szMsg, nFont, bRich, r, g, b, dwTalkerID, 
 	end
 	if bEcho then
 		if D.bEnable and dwTalkerID ~= me.dwID then
-			OutputMessage('MSG_WHISPER', szMsg, bRich, nFont, {r, g, b}, dwTalkerID, szName)
+			OutputMessage('MSG_WHISPER', szMsg, bRich, nFont, {r, g, b}, dwTalkerID, szName, dwGlobalID, {szMYOriginMsg = szChannel})
 		end
 		table.insert(D.aMentionMsg, {
 			szChannel = szChannel,

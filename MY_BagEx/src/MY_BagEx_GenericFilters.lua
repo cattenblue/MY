@@ -14,11 +14,11 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_BagEx_GenericFilters'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.1') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.32') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
-X.RegisterRestriction('MY_BagEx_GenericFilters', { remake = true })
+X.RegisterRestriction('MY_BagEx_GenericFilters', { ['*'] = false, remake = true, intl = true })
 --------------------------------------------------------------------------------
 
 local O = X.CreateUserSettingsModule(MODULE_NAME, _L['General'], {
@@ -448,7 +448,7 @@ local function OnBagItemUpdate()
 	end
 end
 X.RegisterEvent({'BAG_ITEM_UPDATE', 'GUILD_BANK_PANEL_UPDATE', 'LOADING_END'}, function()
-	if not O.bEnable then
+	if not O.bEnable or X.IsRestricted('MY_BagEx_GenericFilters') then
 		return
 	end
 	X.DelayCall('MY_BagEx_GenericFilters', 100, OnBagItemUpdate)

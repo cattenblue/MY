@@ -200,8 +200,6 @@ return {
 	['Copy YY'] = '複製YY',
 	['Copy DC'] = '複製DC',
 	['Channel number has been copied to clipboard'] = '頻道號已複製到剪貼板',
-	['GKP Golden Team Record'] = '金團記錄',
-	['You haven\'t had MY_GKP installed and loaded yet.'] = '喂！你並沒有安裝和載入茗伊金團記錄！小退檢查下插件吧╭(╯^╰)╮',
 	['Import Data'] = '導入數據',
 
 	['TeamNotice is disabled in this map.'] = '本地圖禁止使用團隊告示',
