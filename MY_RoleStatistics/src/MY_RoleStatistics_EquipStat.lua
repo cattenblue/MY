@@ -402,6 +402,10 @@ function D.FlushDB()
 	local nTickCount = GetTickCount()
 	--[[#DEBUG END]]
 	local me = X.GetClientPlayer()
+	local boxesBySuit, otherBoxes = MY_RoleStatistics.GetEquipBoxesBySuit(me)
+	if not boxesBySuit then
+		return
+	end
 	local time = GetCurrentTime()
 	local ownerkey = AnsiToUTF8(X.GetClientPlayerGlobalID())
 	local ownername = AnsiToUTF8(me.szName)
@@ -428,49 +432,45 @@ function D.FlushDB()
 	local ownerextra = ''
 	X.SQLiteBeginTransaction(DB)
 
-	-- 背包
-	local tSuitIndexToBoxType = {}
-	for suitindex, boxtype in ipairs(X.CONSTANT.INVENTORY_EQUIP_LIST) do
-		tSuitIndexToBoxType[me.GetEquipIDArray(suitindex - 1) + 1] = boxtype
+	-- 不再承载普通套装的物理栏位不能保留旧快照。
+	for _, box in ipairs(otherBoxes) do
+		X.SQLitePrepareExecute(DB_ItemsDL, ownerkey, box, 0)
 	end
-	for suitindex, _ in ipairs(X.CONSTANT.INVENTORY_EQUIP_LIST) do
-		local boxtype = tSuitIndexToBoxType[suitindex]
-		if boxtype then
-			local count = X.GetInventoryBoxSize(boxtype)
-			for boxindex = 0, count - 1 do
-				local KItem = X.GetInventoryItem(me, boxtype, boxindex)
-				local itemid, tabtype, tabindex, tabsubindex = -1, -1, -1, -1
-				local stacknum, uiid, strength, durability = 0, 0, 0, 0
-				local diamond_enchant, fea_enchant, permanent_enchant, temporary_enchant, desc, extra = 0, 0, 0, 0, '', ''
-				if KItem then
-					local aDiamondEnchant = {}
-					for i = 1, KItem.GetSlotCount() do
-						aDiamondEnchant[i] = X.GetItemMountDiamondEnchantID(KItem, i - 1, me)
-					end
-					itemid = KItem.dwID
-					tabtype = KItem.dwTabType
-					tabindex = KItem.dwIndex
-					tabsubindex = KItem.nGenre == ITEM_GENRE.BOOK and KItem.nBookID or -1
-					stacknum = KItem.bCanStack and KItem.nStackNum or 1
-					uiid = KItem.nUiId
-					strength = X.GetItemStrengthLevel(KItem, me)
-					durability = KItem.nCurrentDurability
-					diamond_enchant = AnsiToUTF8(X.EncodeJSON(aDiamondEnchant)) -- 五行石
-					fea_enchant = KItem.nSub == EQUIPMENT_SUB.MELEE_WEAPON and X.GetItemMountFEAEnchantID(KItem) or 0 -- 五彩石
-					permanent_enchant = KItem.dwPermanentEnchantID -- 附魔
-					temporary_enchant = KItem.dwTemporaryEnchantID -- 大附魔
-					desc = AnsiToUTF8(X.GetItemTip(KItem) or '')
+	for suitindex, boxtype in ipairs(boxesBySuit) do
+		local count = X.GetInventoryBoxSize(boxtype)
+		for boxindex = 0, count - 1 do
+			local KItem = X.GetInventoryItem(me, boxtype, boxindex)
+			local itemid, tabtype, tabindex, tabsubindex = -1, -1, -1, -1
+			local stacknum, uiid, strength, durability = 0, 0, 0, 0
+			local diamond_enchant, fea_enchant, permanent_enchant, temporary_enchant, desc, extra = 0, 0, 0, 0, '', ''
+			if KItem then
+				local aDiamondEnchant = {}
+				for i = 1, KItem.GetSlotCount() do
+					aDiamondEnchant[i] = X.GetItemMountDiamondEnchantID(KItem, i - 1, me)
 				end
-				X.SQLitePrepareExecute(
-					DB_ItemsW,
-					ownerkey, suitindex, boxtype, boxindex, itemid,
-					tabtype, tabindex, tabsubindex, stacknum, uiid,
-					strength, durability, diamond_enchant, fea_enchant, permanent_enchant, temporary_enchant,
-					desc, time, extra
-				)
+				itemid = KItem.dwID
+				tabtype = KItem.dwTabType
+				tabindex = KItem.dwIndex
+				tabsubindex = KItem.nGenre == ITEM_GENRE.BOOK and KItem.nBookID or -1
+				stacknum = KItem.bCanStack and KItem.nStackNum or 1
+				uiid = KItem.nUiId
+				strength = X.GetItemStrengthLevel(KItem, me)
+				durability = KItem.nCurrentDurability
+				diamond_enchant = AnsiToUTF8(X.EncodeJSON(aDiamondEnchant)) -- 五行石
+				fea_enchant = KItem.nSub == EQUIPMENT_SUB.MELEE_WEAPON and X.GetItemMountFEAEnchantID(KItem) or 0 -- 五彩石
+				permanent_enchant = KItem.dwPermanentEnchantID -- 附魔
+				temporary_enchant = KItem.dwTemporaryEnchantID -- 大附魔
+				desc = AnsiToUTF8(X.GetItemTip(KItem) or '')
 			end
-			X.SQLitePrepareExecute(DB_ItemsDL, ownerkey, boxtype, count)
+			X.SQLitePrepareExecute(
+				DB_ItemsW,
+				ownerkey, suitindex, boxtype, boxindex, itemid,
+				tabtype, tabindex, tabsubindex, stacknum, uiid,
+				strength, durability, diamond_enchant, fea_enchant, permanent_enchant, temporary_enchant,
+				desc, time, extra
+			)
 		end
+		X.SQLitePrepareExecute(DB_ItemsDL, ownerkey, boxtype, count)
 	end
 
 	-- 挂饰、其它
