@@ -944,6 +944,10 @@ end
 -- ÊÂ¼þ×¢²á
 --------------------------------------------------------------------------------
 
+X.RegisterEvent('LOADING_ENDING', 'MY_LifeBar', function()
+	COUNTDOWN_CACHE = {}
+end)
+
 X.RegisterHotKey('MY_LifeBar_S', _L['MY_LifeBar'], onSwitch)
 
 X.RegisterEvent('CHARACTER_SAY', function()
