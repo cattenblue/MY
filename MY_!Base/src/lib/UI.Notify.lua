@@ -255,6 +255,10 @@ end
 do
 local l_uiFrame, l_uiTipBoard
 function D.ShowTip(szMsg)
+	-- 提示框未初始化时直接跳过，避免索引 nil 导致每次调用都抛错
+	if not (l_uiFrame and l_uiTipBoard) then
+		return
+	end
 	l_uiTipBoard:Clear():Append(szMsg)
 	l_uiFrame:FadeTo(500, 255)
 	local szHoverFrame = Station.GetMouseOverWindow() and Station.GetMouseOverWindow():GetRoot():GetName()
