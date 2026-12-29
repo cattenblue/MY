@@ -296,4 +296,12 @@ X.RegisterEvent({'PLAYER_ENTER_SCENE', 'NPC_ENTER_SCENE'}, 'MY_LifeBar_Official'
 	X.DelayCall(500, function() ApplyCaption(dwID) end)
 end)
 
+X.RegisterEvent('LOADING_ENDING', 'MY_LifeBar_Official', function()
+	COUNTDOWN_CACHE = {}
+	CACHE_ON_TOP = {}
+	CACHE_ZOOM_IN = {}
+	CACHE_EXTRA_TEXT = {}
+	CACHE_CAPTION_COLOR = {}
+end)
+
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'FINISH')--[[#DEBUG END]]
