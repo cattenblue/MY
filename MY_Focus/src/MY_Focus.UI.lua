@@ -47,6 +47,15 @@ function D.AdjustScaleRatio(frame, hList)
 		hR:Scale(fScaleR, 1)
 		hR:SetRelX(hL:GetW())
 		hItem:FormatAllItemPos()
+		-- 罗盘玩家指针按背景圆实际尺寸居中
+		if X.UI.IS_GLASSMORPHISM then
+			local hBg = hItem:Lookup('Handle_L/Handle_Compass/Image_CompassBg')
+			local hPlayer = hItem:Lookup('Handle_L/Handle_Compass/Image_Player')
+			local nW, nH = hBg:GetW() * 35 / 32, hBg:GetH() * 35 / 32
+			hPlayer:SetSize(nW, nH)
+			hPlayer:SetRelPos(hBg:GetRelX() + (hBg:GetW() - nW) / 2, hBg:GetRelY() + (hBg:GetH() - nH) / 2)
+			hItem:FormatAllItemPos()
+		end
 		-- 图标保持比例
 		local hInfoList = hItem:Lookup('Handle_R/Handle_InfoList')
 		for i = 0, hInfoList:GetItemCount() - 1 do
@@ -89,11 +98,6 @@ function D.CreateList(frame)
 		local hItem = hList:AppendItemFromIni(INI_PATH, 'Handle_Info')
 		if frame.fScaleX and frame.fScaleY then
 			hItem:Scale(frame.fScaleX, frame.fScaleY)
-		end
-		if X.UI.IS_GLASSMORPHISM then
-			hItem:Lookup('Handle_L/Handle_Compass/Image_Player'):SetSize(35, 35)
-			hItem:Lookup('Handle_L/Handle_Compass/Image_Player'):SetRelPos(2.5, -0.8)
-			hItem:FormatAllItemPos()
 		end
 		hItem:Hide()
 	end
