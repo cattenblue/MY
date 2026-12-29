@@ -25,6 +25,41 @@ local D = {
 	aSaveDB = {},
 }
 
+-- 换装会交换物理栏位，普通套装也可能位于玩法备用栏中。
+local EQUIP_BOXES = {
+	X.CONSTANT.INVENTORY_INDEX.EQUIP,
+	X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP1,
+	X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP2,
+	X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP3,
+	X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP4,
+	X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP5,
+	X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP6,
+}
+
+function D.GetEquipBoxesBySuit(me)
+	local boxesBySuit, otherBoxes, seen = {}, {}, {}
+	local suitCount = #X.CONSTANT.INVENTORY_EQUIP_LIST
+	for order, box in ipairs(EQUIP_BOXES) do
+		local id = me.GetEquipIDArray(order - 1)
+		-- 同步未完成时保留上一次快照。
+		if not id or id < 0 or id >= #EQUIP_BOXES or seen[id] then
+			return
+		end
+		seen[id] = true
+		if id < suitCount then
+			boxesBySuit[id + 1] = box
+		else
+			table.insert(otherBoxes, box)
+		end
+	end
+	for suitindex = 1, suitCount do
+		if not boxesBySuit[suitindex] then
+			return
+		end
+	end
+	return boxesBySuit, otherBoxes
+end
+
 function D.Open(szModule)
 	local function onSizeChange()
 		local ui = X.UI(this)
@@ -173,6 +208,7 @@ local settings = {
 				IsOpened = D.IsOpened,
 				Toggle = D.Toggle,
 				RegisterModule = D.RegisterModule,
+				GetEquipBoxesBySuit = D.GetEquipBoxesBySuit,
 			},
 			interceptors = {
 				['*'] = function(k)

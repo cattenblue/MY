@@ -14,7 +14,7 @@ local PLUGIN_ROOT = X.PACKET_INFO.ROOT .. PLUGIN_NAME
 local MODULE_NAME = 'MY_TeamTools_Summary'
 local _L = X.LoadLangPack(PLUGIN_ROOT .. '/lang/')
 --------------------------------------------------------------------------
-if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.32') then
+if not X.AssertVersion(MODULE_NAME, _L[MODULE_NAME], '^29.0.34') then
 	return
 end
 --[[#DEBUG BEGIN]]X.ReportModuleLoading(MODULE_PATH, 'START')--[[#DEBUG END]]
@@ -856,10 +856,10 @@ function D.GetTeamData(page)
 			for _, buff in X.ipairs_c(X.GetBuffList(KPlayer)) do
 				nType = GetBuffInfo(buff.dwID, buff.nLevel, {}).nDetachType or 0
 				if RT_FOOD_TYPE[nType] then
-					table.insert(tInfo.tFood, buff)
+					table.insert(tInfo.tFood, X.CloneBuff(buff))
 				end
 				if RT_BUFF_ID[buff.dwID] then
-					table.insert(tInfo.tBuff, buff)
+					table.insert(tInfo.tBuff, X.CloneBuff(buff))
 				end
 				if buff.dwID == RT_GZ_BUFF_ID then -- grandpa
 					tInfo.bGrandpa = true

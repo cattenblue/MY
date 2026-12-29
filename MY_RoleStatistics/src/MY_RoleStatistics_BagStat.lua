@@ -103,6 +103,9 @@ local BOX_TYPE = X.KvpToObject({
 	{X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP1, 101},
 	{X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP2, 102},
 	{X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP3, 103},
+	{X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP4, 104},
+	{X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP5, 105},
+	{X.CONSTANT.INVENTORY_INDEX.EQUIP_BACKUP6, 106},
 	-- 200 - 299: Bag
 	{X.CONSTANT.INVENTORY_INDEX.PACKAGE, 200},
 	{X.CONSTANT.INVENTORY_INDEX.PACKAGE1, 201},
@@ -481,10 +484,14 @@ function D.FlushDB()
 	local servername = AnsiToUTF8(X.GetServerOriginName())
 	X.SQLiteBeginTransaction(DB)
 
-	-- 背包
-	local aPackageBoxType = {}
-	for _, v in ipairs(X.CONSTANT.INVENTORY_EQUIP_LIST) do
-		table.insert(aPackageBoxType, v)
+	-- 只统计普通套装，清除原来占用同一物理栏位的旧记录。
+	local aPackageBoxType, otherBoxes = MY_RoleStatistics.GetEquipBoxesBySuit(me)
+	if aPackageBoxType then
+		for _, box in ipairs(otherBoxes) do
+			X.SQLitePrepareExecute(DB_ItemsDL, ownerkey, BOX_TYPE[box], 0)
+		end
+	else
+		aPackageBoxType = {}
 	end
 	for _, v in ipairs(X.CONSTANT.INVENTORY_PACKAGE_LIST) do
 		table.insert(aPackageBoxType, v)
