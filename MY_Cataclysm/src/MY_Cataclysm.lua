@@ -112,7 +112,7 @@ local O = X.CreateUserSettingsModule('MY_Cataclysm', _L['Raid'], {
 		xSchema = X.Schema.Number,
 		xDefaultValue = 5,
 	},
-	nBGColorMode = { -- 0 不着色 1 根据距离 2 根据门派
+	nBGColorMode = { -- 0 单色 1 按距离 2 按门派 3 官方 4 按职责
 		ePathType = X.PATH_TYPE.ROLE,
 		szLabel = _L['MY_Cataclysm'],
 		szDescription = X.MakeCaption({
@@ -775,6 +775,20 @@ local O = X.CreateUserSettingsModule('MY_Cataclysm', _L['Raid'], {
 			{ 230, 80,  80  }, -- 红
 		},
 	},
+	tRoleCol = {
+		ePathType = X.PATH_TYPE.ROLE,
+		szLabel = _L['MY_Cataclysm'],
+		szDescription = X.MakeCaption({
+			_L['Grid Color'],
+			_L['Colored by role'],
+		}),
+		xSchema = X.Schema.Map(X.Schema.Number, X.Schema.Tuple(X.Schema.Number, X.Schema.Number, X.Schema.Number)),
+		xDefaultValue = {
+			{ 153, 204, 255 }, -- DPS 浅蓝
+			{ 153, 230, 179 }, -- 治疗 浅绿
+			{ 255, 204, 153 }, -- T 浅橙
+		},
+	},
 	tOtherCol = {
 		ePathType = X.PATH_TYPE.ROLE,
 		szLabel = _L['MY_Cataclysm'],
@@ -827,6 +841,7 @@ local D = {
 		BY_DISTANCE = 1,
 		BY_FORCE = 2,
 		OFFICIAL = 3,
+		BY_ROLE = 4,
 	},
 }
 

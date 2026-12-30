@@ -30,6 +30,7 @@ function PS.OnPanelActive(frame)
 	local tDistanceLevel = CFG.tDistanceLevel
 	local tDistanceCol = CFG.tDistanceCol
 	local tDistanceAlpha = CFG.tDistanceAlpha
+	local tRoleCol = CFG.tRoleCol
 	local tOtherCol = CFG.tOtherCol
 	local tOtherAlpha = CFG.tOtherAlpha
 	local tManaColor = CFG.tManaColor
@@ -98,6 +99,21 @@ function PS.OnPanelActive(frame)
 		end,
 	}):AutoWidth():Width() + 5
 
+	x = x + ui:Append('WndRadioBox', {
+		x = x, y = y, text = _L['Colored by role'],
+		group = 'BACK_COLOR', checked = CFG.nBGColorMode == CTM_BG_COLOR_MODE.BY_ROLE,
+		onCheck = function(bChecked)
+			if not bChecked then
+				return
+			end
+			CFG.nBGColorMode = CTM_BG_COLOR_MODE.BY_ROLE
+			if MY_CataclysmMain.GetFrame() then
+				MY_CataclysmParty:CallDrawHPMP(true, true)
+			end
+			X.Panel.SwitchTab('MY_Cataclysm_GridColor', true)
+		end,
+	}):AutoWidth():Width() + 5
+
 	y = y + ui:Append('WndCheckBox', {
 		x = x, y = y, text = g_tStrings.STR_RAID_DISTANCE,
 		checked = CFG.bEnableDistance,
@@ -109,6 +125,35 @@ function PS.OnPanelActive(frame)
 			X.Panel.SwitchTab('MY_Cataclysm_GridColor', true)
 		end,
 	}):AutoWidth():Height() + 5
+
+	-- 职责背景
+	if CFG.nBGColorMode == CTM_BG_COLOR_MODE.BY_ROLE then
+		local tRoleName = { _L['DPS'], _L['Healer'], _L['Tank'] }
+		x = nPaddingX + 20
+		for i, szRoleName in ipairs(tRoleName) do
+			ui:Append('Text', {
+				x = x, y = y,
+				text = szRoleName .. g_tStrings.BACK_COLOR,
+			}):AutoWidth()
+			x = 280
+			ui:Append('Shadow', {
+				w = 22, h = 22, x = x, y = y + 3,
+				color = tRoleCol[i],
+				onClick = function()
+					local this = this
+					X.UI.OpenColorPicker(function(r, g, b)
+						tRoleCol[i] = { r, g, b }
+						if MY_CataclysmMain.GetFrame() then
+							MY_CataclysmParty:CallDrawHPMP(true, true)
+						end
+						CFG.tRoleCol = tRoleCol
+						X.UI(this):Color(r, g, b)
+					end)
+				end,
+			}):Width()
+			y = y + 30
+		end
+	end
 
 	-- 设置分段距离等级
 	x = nPaddingX + 10
@@ -145,8 +190,9 @@ function PS.OnPanelActive(frame)
 	end
 
 	-- 统一背景
-	if not CFG.bEnableDistance
-	or CFG.nBGColorMode == CTM_BG_COLOR_MODE.SAME_COLOR then
+	if (not CFG.bEnableDistance
+	or CFG.nBGColorMode == CTM_BG_COLOR_MODE.SAME_COLOR)
+	and CFG.nBGColorMode ~= CTM_BG_COLOR_MODE.BY_ROLE then
 		x = nPaddingX + 20
 		ui:Append('Text', { x = x, y = y, text = g_tStrings.BACK_COLOR }):AutoWidth()
 		x = 280
@@ -222,7 +268,8 @@ function PS.OnPanelActive(frame)
 	}):AutoWidth()
 	x = 280
 	if CFG.nBGColorMode ~= CTM_BG_COLOR_MODE.BY_FORCE
-	and CFG.nBGColorMode ~= CTM_BG_COLOR_MODE.OFFICIAL then
+	and CFG.nBGColorMode ~= CTM_BG_COLOR_MODE.OFFICIAL
+	and CFG.nBGColorMode ~= CTM_BG_COLOR_MODE.BY_ROLE then
 		x = x + ui:Append('Shadow', {
 			w = 22, h = 22, x = x, y = y + 3,
 			color = tOtherCol[3],
