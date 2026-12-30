@@ -261,6 +261,26 @@ end
 -- 有各个版本之间的文本差异，所以做到翻译中
 local CTM_KUNGFU_TEXT = X.CONSTANT.KUNGFU_TYPE_LABEL_ABBR
 
+local CTM_ROLE_DPS, CTM_ROLE_HEALER, CTM_ROLE_TANK = 1, 2, 3
+local CTM_KUNGFU_ROLE = {}
+do
+	local KUNGFU_TYPE = X.CONSTANT.KUNGFU_TYPE or {}
+	local function AddRole(dwKungfuID, nRole)
+		if dwKungfuID then
+			CTM_KUNGFU_ROLE[dwKungfuID] = nRole
+		end
+	end
+	AddRole(KUNGFU_TYPE.XI_SUI, CTM_ROLE_TANK)
+	AddRole(KUNGFU_TYPE.TIE_LAO, CTM_ROLE_TANK)
+	AddRole(KUNGFU_TYPE.MING_ZUN, CTM_ROLE_TANK)
+	AddRole(KUNGFU_TYPE.TIE_GU, CTM_ROLE_TANK)
+	AddRole(KUNGFU_TYPE.LI_JING, CTM_ROLE_HEALER)
+	AddRole(KUNGFU_TYPE.YUN_CHANG, CTM_ROLE_HEALER)
+	AddRole(KUNGFU_TYPE.BU_TIAN, CTM_ROLE_HEALER)
+	AddRole(KUNGFU_TYPE.XIANG_ZHI, CTM_ROLE_HEALER)
+	AddRole(KUNGFU_TYPE.LING_SU, CTM_ROLE_HEALER)
+end
+
 -- CODE --
 local CTM = {}
 
@@ -2092,6 +2112,17 @@ function CTM:DrawHPMP(h, dwID, info, bRefresh)
 					r, g, b = unpack(CFG.tDistanceCol[1]) -- 使用用户配色1
 				elseif CFG.nBGColorMode == CTM_BG_COLOR_MODE.BY_FORCE then
 					r, g, b = X.GetForceColor(info.dwForceID, 'background')
+				elseif CFG.nBGColorMode == CTM_BG_COLOR_MODE.BY_ROLE then
+					local nRole = CTM_KUNGFU_ROLE[info.dwActualKungfuID]
+					if not nRole and info.dwActualKungfuID and info.dwActualKungfuID ~= 0 then
+						nRole = CTM_ROLE_DPS
+					end
+					if nRole then
+						local tRoleCol = CFG.tRoleCol and CFG.tRoleCol[nRole]
+						if tRoleCol then
+							r, g, b = unpack(tRoleCol)
+						end
+					end
 				end
 			end
 			self:DrawShadow(Lsha, nNewW, Lsha:GetH(), r, g, b, nAlpha, CFG.bLifeGradient)
